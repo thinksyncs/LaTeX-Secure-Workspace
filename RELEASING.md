@@ -1,13 +1,13 @@
 # Releasing
 
-This repository has two release tracks: `stable` and `daily`.
+This repository has two release tracks: stable and weekly preview. The preview uses the rolling `daily` tag.
 
 ## Prerequisites
 
 - GitHub Actions must have a `VSCE_PAT` secret that can publish to the `ToppyMicroServices` Marketplace publisher.
 - The `marketplace` GitHub environment must require an authorized reviewer.
 - Stable releases are published from GitHub release tags.
-- Daily releases are published by the scheduled GitHub Actions workflow.
+- Weekly previews are published by the scheduled GitHub Actions workflow.
 
 ## Stable Release
 
@@ -43,12 +43,12 @@ For a rebuild-only release, state the actual reason for rebuilding, whether runt
 
 Do not rewrite historical entries, bump a version, or dispatch publication as part of documentation-only maintenance.
 
-## Daily Release
+## Weekly Preview
 
-- `daily-release.yml` runs every day or on manual dispatch.
+- `daily-release.yml` runs on Mondays at 00:00 UTC (09:00 JST) or on manual dispatch.
 - The workflow builds, tests, and packages a VSIX.
 - The workflow refreshes the rolling GitHub `daily` prerelease.
-- The workflow attaches a summary of open pull requests, CodeQL alerts, and Dependabot alerts to the daily prerelease notes.
+- The workflow attaches a summary of open pull requests, CodeQL alerts, and Dependabot alerts to the weekly preview notes.
 
 ## Versioning
 
@@ -56,8 +56,8 @@ Do not rewrite historical entries, bump a version, or dispatch publication as pa
   - `1.2.3 -> 1.2.4`
   - `1.2 -> 1.3.0`
 - Stable releases must not bump the major version. Stay on the current major line and update only the minor or patch version.
-- Daily versioning:
+- Preview versioning:
   - `1.2.3 -> 1.3.<run_number>`
   - `1.2 -> 1.3.<run_number>`
 
-The daily prerelease line intentionally stays ahead of the last stable minor version for GitHub preview artifacts only. Marketplace publication uses stable releases.
+The preview version intentionally stays ahead of the last stable minor version for GitHub preview artifacts only. Marketplace publication uses stable releases.
