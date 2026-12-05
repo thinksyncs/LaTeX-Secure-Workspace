@@ -3071,8 +3071,8 @@
     "@unified-latex/unified-latex-util-arguments": "1.8.1",
     "@unified-latex/unified-latex-util-parse": "1.8.1",
     "@unified-latex/unified-latex-util-to-string": "1.8.1",
-    "cross-spawn": "^7.0.6",
-    "glob": "^13.0.6",
+    "cross-spawn": "^7.1.1",
+    "glob": "^14.0.6",
     "iconv-lite": "^0.6.3",
     "latex-utensils": "^6.2.0",
     "mathjax-full": "^3.2.2",
@@ -3080,7 +3080,7 @@
     "pdfjs-dist": "5.4.394",
     "tmp": "^0.2.4",
     "workerpool": "^9.2.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "overrides": {
     "@vscode/vsce": "$@vscode/vsce",
@@ -3088,6 +3088,8 @@
       "ajv": "^8.18.0"
     },
     "brace-expansion": "5.0.12",
+    "glob": "$glob",
+    "minimatch@>=7": "^11.0.8",
     "undici": "^7.29.1",
     "flatted": "^3.4.2",
     "fast-uri": "^3.1.8",

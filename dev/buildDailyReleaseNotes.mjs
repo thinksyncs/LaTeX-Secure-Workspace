@@ -70,11 +70,11 @@ const runNumber = process.env.GITHUB_RUN_NUMBER ?? 'unknown'
 const generatedAt = new Date().toISOString()
 
 const notes = [
-    '# Daily Pre-release',
+    '# Weekly Preview',
     '',
-    '- Channel: GitHub daily prerelease artifact',
+    '- Channel: GitHub weekly preview (`daily` tag)',
     `- Stable base version: ${stableVersion}`,
-    `- Daily version: ${dailyVersion}`,
+    `- Preview version: ${dailyVersion}`,
     `- GitHub run number: ${runNumber}`,
     `- Commit: ${sha}`,
     `- Generated at: ${generatedAt}`,
