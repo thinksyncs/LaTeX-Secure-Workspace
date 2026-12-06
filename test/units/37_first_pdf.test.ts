@@ -3,7 +3,9 @@ import * as os from 'os'
 import * as path from 'path'
 import * as sinon from 'sinon'
 import * as vscode from 'vscode'
-import { assert, mock } from './utils'
+import { assert, mock, set } from './utils'
+import * as managed from '../../src/utils/managed-tex'
+import { getTinyTexAsset } from '../../src/utils/tinytex-manifest'
 import { lw } from '../../src/lw'
 import { inspectFirstPdfFiles, describeFirstPdfReadiness } from '../../src/utils/first-pdf-readiness'
 import { copyFirstPdfSample, createFirstPdfSample } from '../../src/compile/first-pdf'
@@ -12,6 +14,7 @@ describe('37_first_pdf:', () => {
     let temporary: string
     let pick: sinon.SinonStub
     let choose: sinon.SinonStub
+    let info: sinon.SinonStub
     let errors: sinon.SinonStub
     beforeEach(() => {
         temporary = fs.mkdtempSync(path.join(path.resolve(os.tmpdir()), 'lw-first-pdf-'))
@@ -19,11 +22,13 @@ describe('37_first_pdf:', () => {
         sinon.stub(vscode.workspace, 'isTrusted').value(true)
         sinon.stub(vscode.workspace, 'workspaceFolders').value([{uri: vscode.Uri.file(temporary), name: 'sample', index: 0}])
         sinon.stub(vscode.env, 'remoteName').value(undefined)
+        sinon.stub(managed, 'getManagedTexStorage').returns(temporary)
+        sinon.stub(managed, 'getCurrentTinyTexAsset').returns(getTinyTexAsset('linux', 'x64'))
         const englishSample = {label: 'English', language: 'english'}
         pick = sinon.stub(vscode.window, 'showQuickPick').resolves(englishSample)
         choose = sinon.stub(vscode.window, 'showOpenDialog').resolves([vscode.Uri.file(temporary)])
         errors = sinon.stub(vscode.window, 'showErrorMessage').resolves(undefined)
-        sinon.stub(vscode.window, 'showInformationMessage').resolves(undefined)
+        info = sinon.stub(vscode.window, 'showInformationMessage').resolves(undefined)
     })
     afterEach(() => {
         sinon.restore()
@@ -93,7 +98,41 @@ describe('37_first_pdf:', () => {
         await createFirstPdfSample()
         assert.ok(fs.existsSync(path.join(temporary, 'first-pdf-english.tex')))
         assert.ok(show.calledOnce)
+        assert.deepStrictEqual(info.firstCall.args.slice(1), ['Show Build Status'])
         assert.ok(command.notCalled)
         assert.ok(network.notCalled)
+    })
+
+    for (const [action, expected] of [
+        ['TeXプロファイルを選ぶ…', 'latex-workshop.install-tex'],
+        ['セキュアビルドの状態を表示', 'latex-workshop.secure-build-status'],
+        [undefined, undefined]
+    ] as const) {
+        it(`should route the Japanese sample notification after choosing ${action ?? 'dismiss'}`, async () => {
+            sinon.stub(vscode.env, 'language').value('ja')
+            set.config('docker.enabled', false)
+            pick.resolves({label: '日本語', language: 'japanese'})
+            sinon.stub(vscode.window, 'showTextDocument').resolves()
+            const command = sinon.stub(vscode.commands, 'executeCommand').resolves(undefined)
+            const network = sinon.stub(globalThis, 'fetch').rejects(new Error('Unexpected download'))
+            info.resolves(action)
+            await createFirstPdfSample()
+            assert.ok(fs.existsSync(path.join(temporary, 'first-pdf-japanese.tex')))
+            assert.strictEqual(choose.firstCall.args[0].openLabel, 'ここにサンプルを作成')
+            assert.ok(String(info.firstCall.args[0]).includes('Japanese TeX — 日本語'))
+            assert.deepStrictEqual(info.firstCall.args.slice(1), ['セキュアビルドの状態を表示', 'TeXプロファイルを選ぶ…'])
+            assert.deepStrictEqual(command.args, expected ? [[expected]] : [])
+            assert.ok(network.notCalled)
+        })
+    }
+
+    it('should keep the local installer out of the Japanese Docker sample flow', async () => {
+        set.config('docker.enabled', true)
+        pick.resolves({label: '日本語', language: 'japanese'})
+        sinon.stub(vscode.window, 'showTextDocument').resolves()
+        const command = sinon.stub(vscode.commands, 'executeCommand').resolves(undefined)
+        await createFirstPdfSample()
+        assert.deepStrictEqual(info.firstCall.args.slice(1), ['Show Build Status'])
+        assert.ok(command.notCalled)
     })
 })

@@ -2,7 +2,8 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as vscode from 'vscode'
 import { lw } from '../lw'
-import { requireTrustedWorkspace } from '../utils/security'
+import { getCurrentTinyTexAsset, getManagedTexStorage } from '../utils/managed-tex'
+import { getSecureConfigurationValueSync, requireTrustedWorkspace } from '../utils/security'
 
 export async function copyFirstPdfSample(folder: string, language: 'english' | 'japanese'): Promise<string> {
     const target = path.join(folder, `first-pdf-${language}.tex`)
@@ -16,13 +17,15 @@ export async function createFirstPdfSample(): Promise<void> {
         || vscode.workspace.workspaceFolders.some(folder => folder.uri.scheme !== 'file')) {
         return
     }
+    const ja = vscode.env.language.toLowerCase().startsWith('ja')
+    const text = (en: string, jp: string) => ja ? jp : en
     const selection = await vscode.window.showQuickPick([
-        {label: 'English', description: 'Minimal pdfLaTeX document', language: 'english' as const},
-        {label: '日本語', description: 'pdfLaTeX + CJK + IPAex fonts; use Japanese TeX or an approved equivalent', language: 'japanese' as const}
-    ], {title: 'Create a first-PDF sample', placeHolder: 'Creates one new file. No download or build starts.'})
+        {label: 'English', description: text('Minimal pdfLaTeX document', 'pdfLaTeX で作る短い英語の文書'), language: 'english' as const},
+        {label: '日本語', description: text('pdfLaTeX with CJK and IPAex fonts', 'pdfLaTeX と CJK、IPAex 明朝・ゴシックを使う文書'), language: 'japanese' as const}
+    ], {title: text('Create a first-PDF sample', '最初のPDFサンプルを作成'), placeHolder: text('Creates one new file. No download or build starts.', '言語を選んで原稿を1つ作成します。ダウンロードとビルドは別の操作です。')})
     if (!selection) { return }
     const folders = await vscode.window.showOpenDialog({
-        title: 'Choose a folder inside the current workspace', openLabel: 'Create Sample Here',
+        title: text('Choose a folder inside the current workspace', '開いているワークスペース内のフォルダーを選択'), openLabel: text('Create Sample Here', 'ここにサンプルを作成'),
         canSelectFiles: false, canSelectFolders: true, canSelectMany: false,
         defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri
     })
@@ -36,22 +39,33 @@ export async function createFirstPdfSample(): Promise<void> {
             const relative = path.relative(root, folder)
             return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep))
         })) {
-            throw new Error('Choose a folder inside the current workspace; links outside it are not followed.')
+            throw new Error(text('Choose a folder inside the current workspace; links outside it are not followed.', '開いているワークスペース内のフォルダーを選んでください。外部へのリンクは使用できません。'))
         }
         if (!vscode.workspace.isTrusted) { return }
         const target = await copyFirstPdfSample(folder, selection.language)
         await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(target))
-        const action = await vscode.window.showInformationMessage(
-            `Sample created. Run Build LaTeX project when ready.${selection.language === 'japanese' ? ' This sample needs CJK and IPAex fonts (Japanese TeX profile); it does not use LuaLaTeX.' : ''}`,
-            'Show Build Status'
-        )
-        if (action === 'Show Build Status') {
+        const status = text('Show Build Status', 'セキュアビルドの状態を表示')
+        const setup = text('Choose TeX Profile…', 'TeXプロファイルを選ぶ…')
+        const japanese = selection.language === 'japanese'
+        const offerProfile = japanese && !getSecureConfigurationValueSync(vscode.Uri.file(target), 'docker.enabled', false)
+            && Boolean(getManagedTexStorage() && getCurrentTinyTexAsset())
+        let instructions = text('Sample created. Review the source, then run Build LaTeX project.', 'サンプルを作成しました。原稿を確認して「LaTeXプロジェクトをビルド」を実行してください。')
+        if (japanese) {
+            instructions += ' ' + text('This sample uses pdfLaTeX with CJK and IPAex fonts.', 'この日本語サンプルは pdfLaTeX、CJK、IPAex フォントを使います。')
+        }
+        if (offerProfile) {
+            instructions += ' ' + text('If you need these packages, choose the Japanese TeX — 日本語 profile.', 'パッケージが必要な場合は、プロファイル一覧から「Japanese TeX — 日本語」を選んでください。')
+        }
+        const action = await vscode.window.showInformationMessage(instructions, status, ...(offerProfile ? [setup] : []))
+        if (action === status) {
             await vscode.commands.executeCommand('latex-workshop.secure-build-status')
+        } else if (offerProfile && action === setup) {
+            await vscode.commands.executeCommand('latex-workshop.install-tex')
         }
     } catch (error) {
         const message = (error as NodeJS.ErrnoException).code === 'EEXIST'
-            ? 'The sample filename already exists. It was not overwritten; choose another folder.'
+            ? text('The sample filename already exists. It was not overwritten; choose another folder.', '同名のサンプルがあるため、別のフォルダーを選んでください。')
             : error instanceof Error ? error.message : String(error)
-        void vscode.window.showErrorMessage(`Could not create the sample: ${message}`)
+        void vscode.window.showErrorMessage(text(`Could not create the sample: ${message}`, `サンプルを作成できませんでした。 ${message}`))
     }
 }
