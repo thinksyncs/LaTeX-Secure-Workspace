@@ -3,7 +3,7 @@
   "displayName": "LaTeX Workspace Security",
   "description": "Build LaTeX on demand and preview PDFs in VS Code with SyncTeX. Use local pdfLaTeX or an isolated Docker build.",
   "icon": "icons/marketplace.png",
-  "version": "11.5.5",
+  "version": "11.5.6",
   "publisher": "ToppyMicroServices",
   "license": "MIT",
   "homepage": "https://github.com/thinksyncs/LaTeX-Secure-Workspace",
