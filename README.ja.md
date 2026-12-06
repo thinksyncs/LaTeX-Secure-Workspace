@@ -1,49 +1,40 @@
 # LaTeX Workspace Security
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14764/badge)](https://www.bestpractices.dev/projects/14764) · [English](./README.md)
+VS Code で論文や技術文書を書き、好きなタイミングで PDF を作成できます。SyncTeX で原稿の行と PDF の該当箇所を行き来できます。入力補完、ラベルへの移動、診断、エディター内の PDF プレビューに対応し、原稿は手元のコンピューターで処理します。
 
-**LaTeXを書き、必要なときにビルド。最初のPDFにDockerは不要です。**
+[VS Code Marketplace からインストール](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [English](./README.md) · [マニュアル（英語）](./docs/manual/README.md)
 
-VS Codeで論文や技術文書を編集し、そのままPDFを確認できます。既存のTeXを使うか、承認したうえで軽量版を導入できます。クラウドコンパイラ、文書アップロードサービス、拡張機能独自のテレメトリーはありません。
+## 最初の PDF を作る
 
-[Marketplaceからインストール](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [セットアップガイド（英語）](./resources/local-setup.md) · [マニュアル（英語）](./docs/manual/README.md)
+デスクトップ版 VS Code 1.96 以降を使います。拡張機能ビューで `@id:ToppyMicroServices.tex-workspace-secure` を検索し、発行元 **ToppyMicroServices** の **LaTeX Workspace Security** をインストールします。最初のビルドには、自分で用意した空のローカルフォルダーを開き、信頼済みにします。
 
-## この拡張機能でできること
+1. `F1` でコマンドパレットを開き、**最初のPDFサンプルを作成（英語 / 日本語）** を実行します。言語と、先ほど開いたフォルダーを選ぶと、新しい `.tex` ファイルが開きます。ビルドする前に内容を確認できます。
+2. サンプルを開いた状態で **LaTeXプロジェクトをビルド** を実行します。既存の `latexmk` と `pdflatex` を使うには **Use Local TeX** を選びます。ツールが足りなければ **Install Lightweight TeX** からプロファイルを選び、ダウンロードの内容を確認して承認します。日本語サンプルには CJK パッケージと IPAex フォントを含む **Japanese TeX — 日本語** を選びます。
+3. 成功すると PDF が VS Code のタブで開きます。日本語サンプルの出力は `.lw-security/first-pdf-japanese.pdf` です。明朝体とゴシック体の文字を確認できます。英語サンプルでは `abcd` が表示されます。タブを閉じた後は **LaTeX PDFファイルを表示** で開き直せます。
 
-- **編集からPDFまで：** 入力補完、文書内の移動、ラベルの改名、診断、SyncTeX対応のPDFプレビュー。
-- **ビルドは自分のタイミングで：** 保存時の自動ビルドはなく、固定レシピを使用します。shell escapeとプロジェクト指定のビルドコマンドは無効です。
-- **実行環境を選択：** 明示的な同意後にローカルのpdfLaTeXを使うか、Dockerで隔離します。LuaLaTeXにはDockerが必要です。
+既存の原稿では、メインの `.tex` ファイルを開いて同じビルドコマンドを実行します。ファイルを保存した後、自分が確認したいときにビルドできます。
 
-LaTeX Workshopから独立したフォークです。自由なツールチェーン設定や自動コンパイルより、実行の管理とシンプルな操作を重視しています。公式のLaTeX Workshop拡張機能ではありません。
+## ビルドで困ったとき
 
-## 最初のPDFまで
+| 症状 | 確認すること |
+| --- | --- |
+| ビルドやサンプル作成のコマンドを選べない | デスクトップ版 VS Code でプロジェクトのローカルフォルダーを開き、ワークスペースの信頼状態を確認します。ビルド時はメインの `.tex` ファイルを選びます。 |
+| TeX が見つからない、日本語フォントが表示されない | **セキュアビルドの状態を表示** でツールとプロファイルを確認します。`CJKutf8.sty` や IPAex が不足していれば **TeXを導入・選択（軽量版 / 日本語版）** で日本語版を選びます。システムの TeX を使う場合は、その環境に必要なパッケージがあるか確認します。 |
+| Windows で管理対象 TeX の導入先を変更するよう求められる | 導入先には ASCII 文字の専用パスが必要です。原稿は元の場所に置いたまま、[Windows の設定手順（英語）](./resources/local-setup.md#2-enable-local-builds)に沿って導入先を選びます。 |
+| ビルド後に PDF が表示されない | **LaTeX Workspace Security メッセージを表示** で最初のエラーを確認します。原因を直して再度ビルドし、**LaTeX PDFファイルを表示** を実行します。 |
 
-1. 拡張機能をインストールし、信頼できるローカルフォルダーを開きます。
-2. コマンドパレットで **最初のPDFサンプルを作成（英語 / 日本語）** を実行し、言語とワークスペース内の保存先を選びます。サンプルの内容を確認してください。作成だけではビルドやダウンロードは始まりません。
-3. サンプルを開いた状態で **LaTeX Workspace Security: LaTeXプロジェクトをビルド** を実行し、確認画面が出たら **Use Local TeX** を選びます。ツールの確認後にビルドされ、`.lw-security` 内のPDFが開きます。
+## TeX の実行環境を選ぶ
 
-ローカルビルドを許可する前に、**セキュアビルドの状態を表示**で OS とエンジン、英語サンプルに必要なツール、日本語サンプルの CJK・IPAex ファイルの有無を確認できます。この確認で TeX は実行されません。
+**ローカルの pdfLaTeX** は Docker がなくても使えます。**Use Local TeX** を選ぶと、信頼済みのすべてのワークスペースで TeX が OS アカウントの権限で動きます。許可はユーザー設定の `latex-workshop.security.allowLocalPdfLaTeX` で解除できます。管理対象 TeX はシステムの PATH を変更せずに導入できます。オフライン環境での準備と取り込みは[セットアップガイド（英語）](./resources/local-setup.md)を参照してください。
 
-ツールがない場合は **Install Lightweight TeX** からプロファイルを選び、ダウンロードを承認します。TinyTeXの導入後、ビルドを続行します。日本語サンプルには **Japanese TeX — 日本語**（CJKとIPAexフォント）、または同じパッケージを備えた既存のTeXが必要です。プロファイルは **TeXを導入・選択（軽量版 / 日本語版）** で切り替えられます。管理者権限の要求やOSのPATH変更は行いません。
+**Docker** は LuaLaTeX を使う場合や、ビルドをコンテナ内で隔離したい場合に選びます。固定のビルドレシピでは shell escape が無効です。Docker ビルドはネットワークを無効にし、原稿を読み取り専用でマウントして、成果物を `.lw-security` に出力します。[Docker の設定（英語）](./docs/manual/README.md#optional-docker-setup)と[セキュリティ上の境界](./docs/security-hardening.ja.md)で詳しく確認できます。
 
-Windowsでは、管理対象TeXのインストール先にASCII文字のパスが必要です。日本語ユーザーフォルダー内からのビルドはWindows CIで検証しています。対応環境、専用フォルダーの設定、トラブル対処は[セットアップガイド（英語）](./resources/local-setup.md)をご覧ください。
+## 更新と問い合わせ
 
-ローカルTeXはOSアカウントの権限で動作し、サンドボックスではありません。信頼できる文書を使用してください。実行の同意はすべての信頼済みワークスペースに適用され、ユーザー設定で取り消せます。隔離やLuaLaTeXが必要な場合は[Dockerの設定（英語）](./docs/manual/README.md#optional-docker-setup)をご覧ください。
+- **安定版** は [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) からインストール・更新できます。組織での導入確認には、[GitHub の安定版リリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/latest)から VSIX、SPDX SBOM、ビルドのアテステーションを確認できます。
+- **週次プレビュー** は [GitHub のプレリリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/tag/daily)にあります。**GitHub の週次プレビューを確認** コマンドを含む版では、最新の週次実行と検証済み VSIX の対応、検証環境、SHA-256 を取得前に確認できます。
+- **ビルドの相談** は[セットアップガイド（英語）](./resources/local-setup.md)を確認し、[このフォークの Issue](https://github.com/thinksyncs/LaTeX-Secure-Workspace/issues)で検索・報告できます。OS、VS Code と拡張機能のバージョン、実行環境、サンプルの言語と、個人のパスを伏せた最初のエラーを添えてください。脆弱性の疑いは[セキュリティポリシー](./SECURITY.md)にある非公開窓口へご連絡ください。
 
-## 企業での利用
+[LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop) を基に ToppyMicroServices が独立して保守するフォークです。[MIT ライセンス](./LICENSE.txt)、[上流と第三者への帰属表示](./NOTICE)、[開発への参加](./CONTRIBUTING.md)、[テスト](./test/README.md)、[リリース手順](./RELEASING.md)を参照できます。
 
-ローカルでの編集・ビルド・プレビューにクラウドアカウントや文書のアップロードは不要です。拡張機能内のプレビューサーバーもありません。任意のDockerビルドでは、ネットワークを無効化し、ソースを読み取り専用でマウントします。ホストへの出力の書き込み先は`.lw-security`に限定します。
-
-ただし、拡張機能全体を隔離するものでも、社内ITの承認を保証するものでもありません。ローカルの補助プログラムが動作する場合があり、導入時にはネットワーク接続が必要になることがあります。VS Codeや他の拡張機能の動作も別途考慮してください。IT部門への説明には[セキュリティ上の境界](./docs/security-hardening.ja.md)をご利用ください。
-
-コマンドパレットの **LaTeX Workspace Security: GitHub の週次プレビューを確認** で、最新の週次実行、検証環境、VSIX の SHA-256 をダウンロード前に確認できます。GitHub の公開 API への問い合わせはこのコマンドを実行したときに行います。安定版は [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) から取得できます。
-
-[安定版リリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases)には、導入前の確認に使えるVSIX、SPDX SBOM、GitHubのアテステーションを含みます。
-
-## このプロジェクトについて
-
-職場でLaTeXを使う人が、環境の準備やツールを選んだ理由の説明に追われず、文書の内容に集中できるようにしたいと考えています。Word、Markdown、AIを使った作業とともに、数式の伝わりやすさと丁寧な組版を大切にしています。組織のルールを尊重しながら、その選択を支えるためのプロジェクトです。
-
-[開発への参加（英語）](./CONTRIBUTING.md) · [テスト（英語）](./test/README.md) · [リリース手順（英語）](./RELEASING.md) · [脆弱性の報告（英語）](./SECURITY.md)
-
-[MITライセンス](./LICENSE.txt)。上流プロジェクトと第三者への帰属表示：[NOTICE](./NOTICE)。
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14764/badge)](https://www.bestpractices.dev/projects/14764)
