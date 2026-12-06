@@ -1,6 +1,6 @@
 # LaTeX Workspace Security
 
-Write a paper in VS Code, build it when you choose, and jump between a line of LaTeX and its typeset page with SyncTeX. The extension provides project completions, label navigation, diagnostics, and a PDF preview in an editor tab. Your manuscript stays on your computer.
+Write a paper in VS Code, build it when you choose, and jump between a line of LaTeX and its typeset page with SyncTeX. The extension provides project completions, label navigation, diagnostics, and a PDF preview in an editor tab. You can build with local pdfLaTeX or choose Docker for container isolation.
 
 [Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [日本語](./README.ja.md) · [Manual](./docs/manual/README.md)
 

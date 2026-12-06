@@ -1,6 +1,6 @@
 # LaTeX Workspace Security
 
-VS Code で論文や技術文書を書き、好きなタイミングで PDF を作成できます。SyncTeX で原稿の行と PDF の該当箇所を行き来できます。入力補完、ラベルへの移動、診断、エディター内の PDF プレビューに対応し、原稿は手元のコンピューターで処理します。
+VS Code で論文や技術文書を書き、好きなタイミングで PDF を作成できます。SyncTeX で原稿の行と PDF の該当箇所を行き来できます。入力補完、ラベルへの移動、診断、エディター内の PDF プレビューに対応しています。ビルドには手元の pdfLaTeX または Docker コンテナを選べます。
 
 [VS Code Marketplace からインストール](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [English](./README.md) · [マニュアル（英語）](./docs/manual/README.md)
 
