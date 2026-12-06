@@ -12,6 +12,7 @@ import { copyFirstPdfSample, createFirstPdfSample } from '../../src/compile/firs
 
 describe('37_first_pdf:', () => {
     let temporary: string
+    let locale: sinon.SinonStub
     let pick: sinon.SinonStub
     let choose: sinon.SinonStub
     let info: sinon.SinonStub
@@ -22,6 +23,7 @@ describe('37_first_pdf:', () => {
         sinon.stub(vscode.workspace, 'isTrusted').value(true)
         sinon.stub(vscode.workspace, 'workspaceFolders').value([{uri: vscode.Uri.file(temporary), name: 'sample', index: 0}])
         sinon.stub(vscode.env, 'remoteName').value(undefined)
+        locale = sinon.stub(vscode.env, 'language').value('en')
         sinon.stub(managed, 'getManagedTexStorage').returns(temporary)
         sinon.stub(managed, 'getCurrentTinyTexAsset').returns(getTinyTexAsset('linux', 'x64'))
         const englishSample = {label: 'English', language: 'english'}
@@ -109,7 +111,7 @@ describe('37_first_pdf:', () => {
         [undefined, undefined]
     ] as const) {
         it(`should route the Japanese sample notification after choosing ${action ?? 'dismiss'}`, async () => {
-            sinon.stub(vscode.env, 'language').value('ja')
+            locale.value('ja')
             set.config('docker.enabled', false)
             pick.resolves({label: '日本語', language: 'japanese'})
             sinon.stub(vscode.window, 'showTextDocument').resolves()
