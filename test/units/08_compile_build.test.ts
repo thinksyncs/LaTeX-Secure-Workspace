@@ -170,6 +170,7 @@ describe(testFileSuiteName(__filename), () => {
         it('should offer local setup before probing or spawning', async () => {
             set.config('security.allowLocalPdfLaTeX', false)
             const prompt = sinon.stub(vscode.window, 'showInformationMessage').resolves(undefined)
+            sinon.stub(vscode.env, 'language').value('en')
             const network = sinon.stub(globalThis, 'fetch').rejects(new Error('Consent review must stay offline'))
             const syncStub = lw.external.sync as sinon.SinonStub
             const spawnStub = lw.external.spawn as sinon.SinonStub

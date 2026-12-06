@@ -4,6 +4,7 @@ import { lw } from './lw'
 import { log } from './utils/logger'
 import { ensureMacTeXBinOnPath } from './utils/tex-path'
 import { setupLocalBuild } from './compile/local-setup'
+import { showWeeklyPreview } from './preview/weekly-preview-command'
 import { createFirstPdfSample } from './compile/first-pdf'
 import { requestManagedTexInstall } from './compile/tex-install'
 import { configureManagedTexStorage, resolveManagedTexStorage } from './utils/managed-tex'
@@ -172,6 +173,7 @@ function registerLatexWorkshopCommands(extensionContext: vscode.ExtensionContext
         vscode.commands.registerCommand('latex-workshop.hostPort', () => lw.commands.hostPort()),
         vscode.commands.registerCommand('latex-workshop.saveWithoutBuilding', () => lw.commands.saveActive()),
         vscode.commands.registerCommand('latex-workshop.build', () => lw.commands.build()),
+        vscode.commands.registerCommand('latex-workshop.check-weekly-preview', () => showWeeklyPreview(extensionContext)),
         vscode.commands.registerCommand('latex-workshop.setup-local', () => setupLocalBuild()),
         vscode.commands.registerCommand('latex-workshop.create-sample', () => createFirstPdfSample()),
         vscode.commands.registerCommand('latex-workshop.prepare-tex-offline', () => requestManagedTexInstall('prepare')),

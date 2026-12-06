@@ -61,11 +61,21 @@ export function inspectFirstPdfFiles(managedBin?: string, env = process.env, sys
 }
 
 export function describeFirstPdfReadiness(files: FirstPdfFiles, options: {
-    platform: NodeJS.Platform, arch: string, source: string, canInstall: boolean, needsAscii: boolean
+    platform: NodeJS.Platform, arch: string, source: string, canInstall: boolean, needsAscii: boolean, language?: string
 }): string {
     const tools = [!files.latexmk && 'latexmk', !files.pdflatex && 'pdflatex'].filter(Boolean)
     const japanese = [!files.cjk && 'CJKutf8.sty (CJK)', !files.ipaex && 'ipaex-type1 package/map',
         !files.mincho && 'IPAex Mincho fonts', !files.gothic && 'IPAex Gothic fonts'].filter(Boolean)
+    if (options.language?.toLowerCase().startsWith('ja')) {
+        return [
+            `実行環境: ${options.platform}/${options.arch}。ローカルエンジン: pdfLaTeX（${options.source}）。LuaLaTeX は Docker が必要です。`,
+            `英語サンプル: ${tools.length ? '見つからないツール: ' + tools.join(', ') : '必要なツールを確認しました'}。`,
+            `日本語サンプル: ${japanese.length ? '確認した TeX ツリーで見つからないパッケージ・フォント: ' + japanese.join(', ') : 'CJK と IPAex 明朝・ゴシックのファイルを確認しました'}。`,
+            ...(options.platform === 'win32' ? [options.needsAscii ? 'この Windows アカウントでは TeX の導入先に個人用の ASCII パスを選択してください。原稿は移動不要です。' : 'Windows での TeX 導入には個人用の ASCII パスが必要です。'] : []),
+            options.canInstall ? '既存の TeX、検証済みオフラインバンドル、または個別に同意して導入する Lightweight / Japanese TeX を選べます。日本語リソース不足時は Japanese TeX を選んでください。' : 'この環境では既存の TeX または設定済みの Docker を使用してください。',
+            'ファイルの確認のみで、ビルドやダウンロードは開始しません。独自の TeX ツリーは別途確認してください。'
+        ].join('\n')
+    }
     return [
         `Host: ${options.platform}/${options.arch}. Local engine: pdfLaTeX (${options.source}). LuaLaTeX requires Docker.`,
         `English sample: ${tools.length ? 'tools not found: ' + tools.join(', ') : 'required tool files found'}.`,

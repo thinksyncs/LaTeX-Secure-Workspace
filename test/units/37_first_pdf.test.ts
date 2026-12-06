@@ -51,6 +51,8 @@ describe('37_first_pdf:', () => {
         const result = describeFirstPdfReadiness(files, { platform: 'win32', arch: 'x64', source: 'managed japanese', canInstall: true, needsAscii: true })
         assert.ok(result.includes('not found in inspected TeX trees: IPAex Gothic fonts'))
         assert.ok(result.includes('private ASCII install folder'))
+        const translated = describeFirstPdfReadiness(files, { platform: 'win32', arch: 'x64', source: 'managed japanese', canInstall: true, needsAscii: true, language: 'ja' })
+        assert.ok(translated.includes('見つからないパッケージ・フォント: IPAex Gothic fonts'))
         assert.ok(result.includes('Japanese TeX profile'))
         assert.ok(network.notCalled)
         assert.ok(spawn.notCalled)

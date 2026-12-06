@@ -625,6 +625,11 @@
         "enablement": "!virtualWorkspace && isWorkspaceTrusted"
       },
       {
+        "command": "latex-workshop.check-weekly-preview",
+        "title": "%command.check-weekly-preview%",
+        "category": "LaTeX Workspace Security"
+      },
+      {
         "command": "latex-workshop.setup-local",
         "title": "%command.setup-local%",
         "category": "LaTeX Workspace Security",
@@ -3063,7 +3068,7 @@
     "test:docker": "node ./dev/testDockerBuild.mjs",
     "test:fuzz": "node --test ./test/fuzz/*.test.js",
     "test:integration": "node ./dev/runTestCi.mjs",
-    "test:node": "node --test ./test/node/fixture-selection.test.js ./test/node/test-command-boundaries.test.js ./test/node/windows-build.test.js ./test/node/product-surface.test.js ./test/node/reliability-state.test.js ./test/node/pdf-scroll-rendering.test.js ./test/node/glob-compatibility.test.js ./test/node/dependency-security.test.js ./test/fuzz/graphics-diagnostics-utils.test.js ./test/fuzz/parser.fast-check.test.js",
+    "test:node": "node --test ./test/node/weekly-preview.test.js ./test/node/fixture-selection.test.js ./test/node/test-command-boundaries.test.js ./test/node/windows-build.test.js ./test/node/product-surface.test.js ./test/node/reliability-state.test.js ./test/node/pdf-scroll-rendering.test.js ./test/node/glob-compatibility.test.js ./test/node/dependency-security.test.js ./test/fuzz/graphics-diagnostics-utils.test.js ./test/fuzz/parser.fast-check.test.js",
     "watch-src": "tsc -watch -p tsconfig.json",
     "update-grammar": "node ./dev/update-grammar.mjs"
   },

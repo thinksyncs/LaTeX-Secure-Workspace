@@ -32,7 +32,7 @@ export function firstPdfReadiness(scope: vscode.ConfigurationScope | undefined):
     const roots = vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []
     const env = process.platform === 'win32' ? windowsBuildEnvironment(process.env, roots) : process.env
     return describeFirstPdfReadiness(inspectFirstPdfFiles(bin, env), {
-        platform: process.platform, arch: process.arch, source: bin ? `managed ${profile}` : 'system',
+        platform: process.platform, arch: process.arch, language: vscode.env.language, source: bin ? `managed ${profile}` : 'system',
         canInstall: !vscode.env.remoteName && Boolean(storage && getCurrentTinyTexAsset()),
         needsAscii: Boolean(storage && needsPrivateTexStorage(storage))
     })
