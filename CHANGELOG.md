@@ -1,5 +1,22 @@
 # Change Log
 
+## [11.5.6] - 2026-12-06
+
+### User impact
+
+- Before approving a local pdfLaTeX build, see which tools the selected installation provides and which CJK and IPAex files the Japanese sample needs. Open **Show secure build status** to review the check again.
+- Use **Check Weekly Preview on GitHub** to see the latest weekly run and its tested environment. The command offers the VSIX when its verification record matches that run. It reports an unavailable or failed check separately.
+- The English and Japanese setup instructions identify the extension, show the expected first PDF, and explain how to diagnose common build errors and request support.
+
+### Required action
+
+- Update through VS Code Marketplace. Existing settings and local build consent continue to apply.
+
+### Known limitations
+
+- The readiness check looks in the selected managed installation and standard system TeX directories. A custom TeX tree can contain files the check cannot find.
+- Weekly preview verification requires access to GitHub. The stable extension and the weekly GitHub prerelease use separate distribution channels.
+
 ## [11.5.5] - 2026-10-29
 
 ### User impact
