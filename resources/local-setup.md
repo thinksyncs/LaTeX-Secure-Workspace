@@ -4,6 +4,8 @@ Use your existing TeX tools, or approve a lightweight TinyTeX installation from 
 
 ## 1. Check your TeX installation
 
+Open **Show secure build status** or **Set up local LaTeX** in a trusted local project. Before granting local build permission, you can see the host, engine, English sample tools and Japanese CJK/IPAex package and font checks. The check inspects files in the selected managed installation or standard system TeX trees. System installations can have additional custom trees. Windows managed installation uses a private ASCII path. Choosing **Use Local TeX** separately authorizes tool probes and local builds.
+
 In a terminal, run:
 
 ```sh

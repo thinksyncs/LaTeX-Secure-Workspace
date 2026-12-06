@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import firstPdf from '../out/src/utils/first-pdf-readiness.js'
 import managed from '../out/src/utils/managed-tex.js'
 import windowsBuild from '../out/src/utils/windows-build.js'
 import { checkWindowsBuild } from './testWindowsBuild.mjs'
@@ -62,6 +63,13 @@ if (process.platform === 'win32') {
     }), /ASCII/)
     assert.equal(await fs.stat(unsupported).then(() => true, () => false), false)
 }
+const beforeConsent = firstPdf.inspectFirstPdfFiles(path.join(root, 'empty-installation', 'bin', 'fixture'))
+assert.ok(Object.values(beforeConsent).every(found => !found), 'Empty first-run environment must report missing tools and resources')
+const advice = firstPdf.describeFirstPdfReadiness(beforeConsent, { platform: process.platform, arch: process.arch,
+    source: 'fixture', canInstall: true, needsAscii: japaneseUser })
+for (const missing of ['latexmk', 'pdflatex', 'CJKutf8.sty', 'IPAex Mincho', 'IPAex Gothic']) assert.ok(advice.includes(missing), missing)
+if (process.platform === 'win32') assert.ok(advice.includes('ASCII'))
+
 let lastMessage = ''
 const installOptions = {
     profile,
@@ -88,6 +96,11 @@ try {
 }
 assert.equal(offlineFetchAttempts, 0)
 assert.equal(managed.getManagedTexBin(storage, profile), bin)
+const installedReadiness = firstPdf.inspectFirstPdfFiles(bin)
+assert.ok(installedReadiness.latexmk && installedReadiness.pdflatex)
+if (profile === 'japanese') {
+    assert.ok(Object.values(installedReadiness).every(Boolean), JSON.stringify(installedReadiness))
+}
 assert.equal(await managed.installManagedTex(storage, {
     profile, signal: AbortSignal.timeout(1000), progress() { throw new Error('Existing installation must be reused without downloading') }
 }), bin)
@@ -140,7 +153,8 @@ if (profile === 'japanese') {
 }
 await document.destroy()
 const executableBoundary = process.platform === 'win32' ? await checkWindowsBuild(bin, projectRoot) : undefined
-const evidence = { status: 'passed', root, profile, platform: process.platform, arch: process.arch,
+const evidence = { status: 'passed', root, profile, sampleLanguage: profile === 'japanese' ? 'ja' : 'en',
+    beforeConsent, installedReadiness, platform: process.platform, arch: process.arch,
     bin, pdfSha256: createHash('sha256').update(pdf).digest('hex'),
     text, fonts, executableBoundary,
     installReusedWithoutDownload: true, processPathUnchanged: true,

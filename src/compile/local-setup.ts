@@ -4,11 +4,13 @@ import { lw } from '../lw'
 import { getSecureConfigurationValueSync, requireTrustedWorkspace } from '../utils/security'
 import { getMissingBuildToolsMessage, getRequiredBuildToolDefinitions, inspectTexEnvironment, type TexToolRunner } from '../utils/tex-environment'
 import { ensureMacTeXBinOnPath } from '../utils/tex-path'
-import { getManagedTexEnvironment } from '../utils/managed-tex'
+import { getManagedTexEnvironment, getManagedTexBin, getManagedTexStorage, getCurrentTinyTexAsset, needsPrivateTexStorage } from '../utils/managed-tex'
 import { requestManagedTexInstall } from './tex-install'
 import type { ManagedTexProfile } from '../utils/japanese-tex-manifest'
 import { runBuildTool } from './tool-runner'
 import { createFirstPdfSample } from './first-pdf'
+import { windowsBuildEnvironment } from '../utils/windows-build'
+import { inspectFirstPdfFiles, describeFirstPdfReadiness } from '../utils/first-pdf-readiness'
 
 const logger = lw.log('Local setup')
 
@@ -23,6 +25,19 @@ function canSetUpLocalTeX(): boolean {
     return true
 }
 
+export function firstPdfReadiness(scope: vscode.ConfigurationScope | undefined): string {
+    const profile = getSecureConfigurationValueSync<ManagedTexProfile>(scope, 'security.managedTeXProfile', 'lightweight')
+    const bin = getSecureConfigurationValueSync(scope, 'security.useManagedTeX', true) ? getManagedTexBin(undefined, profile) : undefined
+    const storage = getManagedTexStorage()
+    const roots = vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []
+    const env = process.platform === 'win32' ? windowsBuildEnvironment(process.env, roots) : process.env
+    return describeFirstPdfReadiness(inspectFirstPdfFiles(bin, env), {
+        platform: process.platform, arch: process.arch, source: bin ? `managed ${profile}` : 'system',
+        canInstall: !vscode.env.remoteName && Boolean(storage && getCurrentTinyTexAsset()),
+        needsAscii: Boolean(storage && needsPrivateTexStorage(storage))
+    })
+}
+
 export async function prepareLocalPdfLaTeX(scope: vscode.ConfigurationScope | undefined): Promise<boolean> {
     if (!canSetUpLocalTeX()) {
         return false
@@ -33,7 +48,7 @@ export async function prepareLocalPdfLaTeX(scope: vscode.ConfigurationScope | un
             'Set up your first LaTeX build',
             {
                 modal: true,
-                detail: 'Use the TeX tools installed on this computer. Docker is not needed for pdfLaTeX. This checks latexmk and pdflatex, then enables local builds in User Settings for all trusted workspaces. Local TeX can read files available to your OS account; use only documents you trust. Builds remain manual, with shell escape disabled.'
+                detail: firstPdfReadiness(scope) + '\n\nUse the TeX tools installed on this computer. Docker is not needed for pdfLaTeX. This checks latexmk and pdflatex, then enables local builds in User Settings for all trusted workspaces. Local TeX can read files available to your OS account; use only documents you trust. Builds remain manual, with shell escape disabled.'
             },
             'Use Local TeX',
             'Docker Settings'

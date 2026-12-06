@@ -5,6 +5,7 @@ import * as sinon from 'sinon'
 import * as vscode from 'vscode'
 import { assert, mock } from './utils'
 import { lw } from '../../src/lw'
+import { inspectFirstPdfFiles, describeFirstPdfReadiness } from '../../src/utils/first-pdf-readiness'
 import { copyFirstPdfSample, createFirstPdfSample } from '../../src/compile/first-pdf'
 
 describe('37_first_pdf:', () => {
@@ -27,6 +28,33 @@ describe('37_first_pdf:', () => {
     afterEach(() => {
         sinon.restore()
         fs.rmSync(temporary, {recursive: true, force: true})
+    })
+
+    it('should identify an incomplete Japanese install before any process or download', () => {
+        const bin = path.join(temporary, 'bin', 'fixture')
+        const tree = path.join(temporary, 'texmf-local')
+        const network = sinon.stub(globalThis, 'fetch').rejects(new Error('Unexpected download'))
+        const spawn = sinon.stub(lw.external, 'spawn')
+        const sync = sinon.stub(lw.external, 'sync')
+        const write = (file: string) => {
+            fs.mkdirSync(path.dirname(file), { recursive: true })
+            fs.writeFileSync(file, 'fixture')
+        }
+        const extension = process.platform === 'win32' ? '.exe' : ''
+        for (const tool of ['latexmk', 'pdflatex']) { write(path.join(bin, tool + extension)) }
+        for (const file of ['tex/latex/cjk/texinput/CJKutf8.sty', 'tex/latex/ipaex-type1/ipaex-type1.sty',
+            'fonts/map/dvips/ipaex-type1/ipaex-type1.map', 'fonts/type1/public/ipaex-type1/ipxm-r-u99.pfb']) {
+            write(path.join(tree, file))
+        }
+        const files = inspectFirstPdfFiles(bin)
+        assert.deepStrictEqual(files, { latexmk: true, pdflatex: true, cjk: true, ipaex: true, mincho: true, gothic: false })
+        const result = describeFirstPdfReadiness(files, { platform: 'win32', arch: 'x64', source: 'managed japanese', canInstall: true, needsAscii: true })
+        assert.ok(result.includes('not found in inspected TeX trees: IPAex Gothic fonts'))
+        assert.ok(result.includes('private ASCII install folder'))
+        assert.ok(result.includes('Japanese TeX profile'))
+        assert.ok(network.notCalled)
+        assert.ok(spawn.notCalled)
+        assert.ok(sync.notCalled)
     })
 
     it('should copy the bundled English and Japanese samples without overwriting', async () => {
