@@ -170,6 +170,8 @@ describe(testFileSuiteName(__filename), () => {
         it('should offer local setup before probing or spawning', async () => {
             set.config('security.allowLocalPdfLaTeX', false)
             const prompt = sinon.stub(vscode.window, 'showInformationMessage').resolves(undefined)
+            sinon.stub(vscode.env, 'language').value('en')
+            const network = sinon.stub(globalThis, 'fetch').rejects(new Error('Consent review must stay offline'))
             const syncStub = lw.external.sync as sinon.SinonStub
             const spawnStub = lw.external.spawn as sinon.SinonStub
 
@@ -180,6 +182,11 @@ describe(testFileSuiteName(__filename), () => {
             assert.ok(spawnStub.notCalled)
             assert.strictEqual(prompt.firstCall.args[0], 'Set up your first LaTeX build')
             assert.ok(String((prompt.firstCall.args[1] as vscode.MessageOptions).detail).includes('all trusted workspaces'))
+            const readinessDetail = String((prompt.firstCall.args[1] as vscode.MessageOptions).detail)
+            for (const label of ['Host: ', 'Local engine: pdfLaTeX', 'English sample:', 'Japanese sample', 'CJK', 'IPAex']) {
+                assert.ok(readinessDetail.includes(label), label)
+            }
+            assert.ok(network.notCalled)
             assert.deepStrictEqual(prompt.firstCall.args.slice(2), ['Use Local TeX', 'Docker Settings'])
             assert.hasLog('Local TeX setup cancelled; no tools started or settings changed.')
         })

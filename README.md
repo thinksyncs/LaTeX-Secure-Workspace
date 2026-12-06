@@ -22,6 +22,8 @@ This independent LaTeX Workshop fork trades custom toolchains and automatic comp
 2. From the Command Palette, run **Create first-PDF sample (English / Japanese)** and choose a language and a folder inside your workspace. Review the sample; creating it does not start a build or download.
 3. With the sample open, run **LaTeX Workspace Security: Build LaTeX project** and choose **Use Local TeX** when prompted. Setup checks the tools, then builds and opens the PDF in `.lw-security`.
 
+Before approving a local build, **Show secure build status** shows the host, engine, English sample tools, and the CJK/IPAex files found for the Japanese sample. This file check does not run TeX.
+
 Missing tools? Choose **Install Lightweight TeX**, select a profile, then approve the download. Setup installs TinyTeX and continues the build. For the Japanese sample, use **Japanese TeX — 日本語** (CJK and IPAex fonts), or an existing TeX installation with those packages. Switch profiles with **Install or select TeX (Lightweight / Japanese)**. No admin rights or OS PATH edits are requested.
 
 On Windows, managed TeX requires an ASCII installation path. Builds under Japanese user-profile directories are covered by Windows CI. See the [setup guide](./resources/local-setup.md) for supported platforms, private-folder setup and troubleshooting.
@@ -33,6 +35,8 @@ Local TeX runs as your OS account, outside a sandbox. Use trusted documents; you
 Local editing, building, and preview need no cloud account or document upload. There is no extension preview server. Optional Docker builds disable networking, mount source files read-only, and limit writable host output to `.lw-security`.
 
 These controls do not isolate the whole extension or guarantee IT approval: local helpers can run, installation may need network access, and VS Code and other extensions have their own behavior. See the [security boundaries](./docs/security-hardening.md) ([日本語](./docs/security-hardening.ja.md)) for an IT review.
+
+Run **LaTeX Workspace Security: Check Weekly Preview on GitHub** from the Command Palette to check the latest weekly attempt, tested environment, and VSIX SHA-256 before downloading. The command contacts public GitHub endpoints only when invoked. The stable extension is available on [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure).
 
 [Stable releases](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases) include the VSIX, SPDX SBOM, and GitHub attestations for deployment review.
 

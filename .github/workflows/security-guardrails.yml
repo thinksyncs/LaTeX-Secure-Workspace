@@ -170,7 +170,9 @@ jobs:
           grep -q -- '--prerelease' "$file" || { echo "Weekly GitHub preview must stay marked as prerelease."; exit 1; }
 
       - name: Verify public preview notes summarize security alerts
-        run: node --test dev/buildDailyReleaseNotes.test.mjs
+        run: |
+          node --test dev/buildDailyReleaseNotes.test.mjs
+          python3 dev/testWeeklyVsix.py
 
       - name: Ensure shared publish action covers both registry credentials
         run: |

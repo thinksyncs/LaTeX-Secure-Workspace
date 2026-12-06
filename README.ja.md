@@ -22,6 +22,8 @@ LaTeX Workshopから独立したフォークです。自由なツールチェー
 2. コマンドパレットで **最初のPDFサンプルを作成（英語 / 日本語）** を実行し、言語とワークスペース内の保存先を選びます。サンプルの内容を確認してください。作成だけではビルドやダウンロードは始まりません。
 3. サンプルを開いた状態で **LaTeX Workspace Security: LaTeXプロジェクトをビルド** を実行し、確認画面が出たら **Use Local TeX** を選びます。ツールの確認後にビルドされ、`.lw-security` 内のPDFが開きます。
 
+ローカルビルドを許可する前に、**セキュアビルドの状態を表示**で OS とエンジン、英語サンプルに必要なツール、日本語サンプルの CJK・IPAex ファイルの有無を確認できます。この確認で TeX は実行されません。
+
 ツールがない場合は **Install Lightweight TeX** からプロファイルを選び、ダウンロードを承認します。TinyTeXの導入後、ビルドを続行します。日本語サンプルには **Japanese TeX — 日本語**（CJKとIPAexフォント）、または同じパッケージを備えた既存のTeXが必要です。プロファイルは **TeXを導入・選択（軽量版 / 日本語版）** で切り替えられます。管理者権限の要求やOSのPATH変更は行いません。
 
 Windowsでは、管理対象TeXのインストール先にASCII文字のパスが必要です。日本語ユーザーフォルダー内からのビルドはWindows CIで検証しています。対応環境、専用フォルダーの設定、トラブル対処は[セットアップガイド（英語）](./resources/local-setup.md)をご覧ください。
@@ -33,6 +35,8 @@ Windowsでは、管理対象TeXのインストール先にASCII文字のパス�
 ローカルでの編集・ビルド・プレビューにクラウドアカウントや文書のアップロードは不要です。拡張機能内のプレビューサーバーもありません。任意のDockerビルドでは、ネットワークを無効化し、ソースを読み取り専用でマウントします。ホストへの出力の書き込み先は`.lw-security`に限定します。
 
 ただし、拡張機能全体を隔離するものでも、社内ITの承認を保証するものでもありません。ローカルの補助プログラムが動作する場合があり、導入時にはネットワーク接続が必要になることがあります。VS Codeや他の拡張機能の動作も別途考慮してください。IT部門への説明には[セキュリティ上の境界](./docs/security-hardening.ja.md)をご利用ください。
+
+コマンドパレットの **LaTeX Workspace Security: GitHub の週次プレビューを確認** で、最新の週次実行、検証環境、VSIX の SHA-256 をダウンロード前に確認できます。GitHub の公開 API への問い合わせはこのコマンドを実行したときに行います。安定版は [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) から取得できます。
 
 [安定版リリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases)には、導入前の確認に使えるVSIX、SPDX SBOM、GitHubのアテステーションを含みます。
 
