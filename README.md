@@ -1,49 +1,40 @@
 # LaTeX Workspace Security
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14764/badge)](https://www.bestpractices.dev/projects/14764) · [日本語](./README.ja.md)
+Write a paper in VS Code, build it when you choose, and jump between a line of LaTeX and its typeset page with SyncTeX. The extension provides project completions, label navigation, diagnostics, and a PDF preview in an editor tab. You can build with local pdfLaTeX or choose Docker for container isolation.
 
-**Write LaTeX. Build on your terms. No Docker required for your first PDF.**
-
-Edit papers and technical reports in VS Code, use your existing TeX or approve a lightweight installation, and preview PDFs without leaving the editor. No hosted compiler, document-upload service, or extension telemetry.
-
-[Install from Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [Setup guide](./resources/local-setup.md) · [Manual](./docs/manual/README.md)
-
-## Why this extension?
-
-- **An editor-to-PDF workflow:** completions, navigation, label rename, diagnostics, and PDF preview with SyncTeX.
-- **You decide when to build:** no build on save, fixed recipes, shell escape disabled, and no project-defined build commands.
-- **Choose your build boundary:** local pdfLaTeX after explicit consent, or optional Docker isolation. LuaLaTeX requires Docker.
-
-This independent LaTeX Workshop fork trades custom toolchains and automatic compilation for a smaller, controlled workflow. It is not the official upstream extension.
+[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) · [日本語](./README.ja.md) · [Manual](./docs/manual/README.md)
 
 ## Get started
 
-1. Install the extension and open a local folder you trust.
-2. From the Command Palette, run **Create first-PDF sample (English / Japanese)** and choose a language and a folder inside your workspace. Review the sample; creating it does not start a build or download.
-3. With the sample open, run **LaTeX Workspace Security: Build LaTeX project** and choose **Use Local TeX** when prompted. Setup checks the tools, then builds and opens the PDF in `.lw-security`.
+Use VS Code desktop 1.96 or later. In Extensions, search for `@id:ToppyMicroServices.tex-workspace-secure` and install **LaTeX Workspace Security** by **ToppyMicroServices**. For a first build, open an empty local folder you trust.
 
-Before approving a local build, **Show secure build status** shows the host, engine, English sample tools, and the CJK/IPAex files found for the Japanese sample. This file check does not run TeX.
+1. Open the Command Palette (`F1`) and run **Create first-PDF sample (English / Japanese)**. Choose a language, then the open folder. VS Code opens a new `.tex` file for you to review.
+2. With the sample active, run **Build LaTeX project**. Choose **Use Local TeX** to use `latexmk` and `pdflatex` on your computer. If either tool is missing, choose **Install Lightweight TeX**, select a profile, then review and approve the download. For the Japanese sample, select **Japanese TeX — 日本語** for the CJK package and IPAex fonts.
+3. After a successful build, the PDF opens in a VS Code tab. For the English sample, look for `abcd` in `.lw-security/first-pdf-english.pdf`. The Japanese sample shows Mincho and Gothic text. Run **View PDF** to reopen the preview.
 
-Missing tools? Choose **Install Lightweight TeX**, select a profile, then approve the download. Setup installs TinyTeX and continues the build. For the Japanese sample, use **Japanese TeX — 日本語** (CJK and IPAex fonts), or an existing TeX installation with those packages. Switch profiles with **Install or select TeX (Lightweight / Japanese)**. No admin rights or OS PATH edits are requested.
+For an existing project, open its main `.tex` document and run the same build command. Saving a file leaves the build under your control.
 
-On Windows, managed TeX requires an ASCII installation path. Builds under Japanese user-profile directories are covered by Windows CI. See the [setup guide](./resources/local-setup.md) for supported platforms, private-folder setup and troubleshooting.
+## When a build stops
 
-Local TeX runs as your OS account, outside a sandbox. Use trusted documents; your consent applies to all trusted workspaces and can be revoked in User Settings. For isolation or LuaLaTeX, follow the [Docker setup](./docs/manual/README.md#optional-docker-setup).
+| What you see | What to do |
+| --- | --- |
+| The build or sample command is unavailable | Open the project folder locally in VS Code desktop. Check Workspace Trust and select the main `.tex` editor before building. |
+| TeX tools are missing, or Japanese characters fail to render | Run **Show secure build status**. Check the selected tools and profile. For missing `CJKutf8.sty` or IPAex fonts, use **Install or select TeX (Lightweight / Japanese)** to choose the Japanese profile. For a system TeX installation, check the packages in that installation. |
+| Managed TeX asks for a different location on Windows | It needs a private installation path with ASCII characters. Follow the [Windows setup instructions](./resources/local-setup.md#2-enable-local-builds). Your manuscript can stay in its original folder. |
+| No PDF appears after a build | Run **View LaTeX Workspace Security messages** and inspect the first error. After correcting it, build again and open **View PDF**. |
 
-## Enterprise use
+## Choosing where TeX runs
 
-Local editing, building, and preview need no cloud account or document upload. There is no extension preview server. Optional Docker builds disable networking, mount source files read-only, and limit writable host output to `.lw-security`.
+**Local pdfLaTeX** works without Docker. Choosing **Use Local TeX** grants it the access of your OS account in all trusted workspaces. Revoke that permission in User Settings under `latex-workshop.security.allowLocalPdfLaTeX`. An approved managed installation provides the tools without editing the system PATH. The [setup guide](./resources/local-setup.md) includes offline preparation and import.
 
-These controls do not isolate the whole extension or guarantee IT approval: local helpers can run, installation may need network access, and VS Code and other extensions have their own behavior. See the [security boundaries](./docs/security-hardening.md) ([日本語](./docs/security-hardening.ja.md)) for an IT review.
+**Docker** is the supported route for LuaLaTeX and for container isolation. The fixed build recipe disables shell escape. Docker runs without network access, mounts the source read-only and writes build output to `.lw-security`. See the [Docker setup](./docs/manual/README.md#optional-docker-setup) and [security boundaries](./docs/security-hardening.md) before choosing a setup for your team.
 
-Run **LaTeX Workspace Security: Check Weekly Preview on GitHub** from the Command Palette to check the latest weekly attempt, tested environment, and VSIX SHA-256 before downloading. The command contacts public GitHub endpoints only when invoked. The stable extension is available on [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure).
+## Updates and support
 
-[Stable releases](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases) include the VSIX, SPDX SBOM, and GitHub attestations for deployment review.
+- **Stable:** install or update through [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure). For deployment review, [stable GitHub releases](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/latest) provide the VSIX and SPDX SBOM with build attestations.
+- **Weekly preview:** use the [GitHub prerelease](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/tag/daily). In versions with **Check Weekly Preview on GitHub**, that command compares the latest weekly run with the verified VSIX and displays the tested environment and SHA-256 before download.
+- **Help with a build:** check the [setup guide](./resources/local-setup.md), then [search or open an issue in this fork](https://github.com/thinksyncs/LaTeX-Secure-Workspace/issues). Include your OS, VS Code and extension versions, build route, sample language, and the first relevant error with private paths removed. Report suspected vulnerabilities privately using the [security policy](./SECURITY.md).
 
-## Project
+This is an independent fork of [LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop), maintained by ToppyMicroServices. See the [MIT license](./LICENSE.txt), [upstream and third-party notices](./NOTICE), [contributor guide](./CONTRIBUTING.md), [tests](./test/README.md), and [release process](./RELEASING.md).
 
-We want LaTeX to be easier to use at work, with less setup and less need to justify a choice of tool. Clear mathematics and careful typesetting matter to us, alongside Word, Markdown, and AI-assisted workflows—and respect for your organization's policies.
-
-[Contributing](./CONTRIBUTING.md) · [Tests](./test/README.md) · [Releases](./RELEASING.md) · [Report a vulnerability](./SECURITY.md)
-
-[MIT](./LICENSE.txt). Upstream and third-party attribution: [NOTICE](./NOTICE).
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14764/badge)](https://www.bestpractices.dev/projects/14764)
