@@ -9,8 +9,9 @@ Write a paper in VS Code, build it when you choose, and jump between a line of L
 Use VS Code desktop 1.96 or later. In Extensions, search for `@id:ToppyMicroServices.tex-workspace-secure` and install **LaTeX Workspace Security** by **ToppyMicroServices**. For a first build, open an empty local folder you trust.
 
 1. Open the Command Palette (`F1`) and run **Create first-PDF sample (English / Japanese)**. Choose a language, then the open folder. VS Code opens a new `.tex` file for you to review.
-2. With the sample active, run **Build LaTeX project**. Choose **Use Local TeX** to use `latexmk` and `pdflatex` on your computer. If either tool is missing, choose **Install Lightweight TeX**, select a profile, then review and approve the download. For the Japanese sample, select **Japanese TeX — 日本語** for the CJK package and IPAex fonts.
-3. After a successful build, the PDF opens in a VS Code tab. For the English sample, look for `abcd` in `.lw-security/first-pdf-english.pdf`. The Japanese sample shows Mincho and Gothic text. Run **View PDF** to reopen the preview.
+2. For the Japanese sample, local pdfLaTeX also needs CJK and IPAex fonts. If you need these packages, click **Choose TeX Profile…** in the sample notification, select **Japanese TeX — 日本語**, and review the download prompt. If you are unsure what is installed, click **Show Build Status**. You can open the profile picker later with **Install or select TeX (Lightweight / Japanese)**.
+3. Run **Build LaTeX project** with the sample active. Choose **Use Local TeX** if prompted. For an English sample, if `latexmk` or `pdflatex` is missing, choose **Install Lightweight TeX** and select the lightweight profile.
+4. After a successful build, the PDF opens in a VS Code tab. For the English sample, look for `abcd` in `.lw-security/first-pdf-english.pdf`. The Japanese sample shows Mincho and Gothic text. Run **View PDF** to reopen the preview.
 
 For an existing project, open its main `.tex` document and run the same build command. Saving a file leaves the build under your control.
 
