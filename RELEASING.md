@@ -48,7 +48,7 @@ Do not rewrite historical entries, bump a version, or dispatch publication as pa
 - `daily-release.yml` runs on Mondays at 00:00 UTC (09:00 JST) or on manual dispatch.
 - The workflow builds, tests, and packages a VSIX.
 - The workflow refreshes the rolling GitHub `daily` prerelease.
-- The workflow attaches a summary of open pull requests, CodeQL alerts, and Dependabot alerts to the weekly preview notes.
+- The public notes list open pull requests and report CodeQL and Dependabot alert counts by severity. Incomplete or unavailable alert data is marked unavailable. Maintainers can inspect individual alerts in the repository Security tab.
 
 ## Versioning
 

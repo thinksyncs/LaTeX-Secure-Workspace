@@ -1,117 +1,105 @@
 import { writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
-const outputPath = process.argv[2]
-if (!outputPath) {
-    throw new Error('Usage: node ./dev/buildDailyReleaseNotes.mjs <output-path>')
-}
+const severities = ['critical', 'high', 'medium', 'low', 'error', 'warning', 'note', 'unknown']
 
-const token = process.env.GITHUB_TOKEN
-const repository = process.env.GITHUB_REPOSITORY
-if (!token || !repository) {
-    throw new Error('GITHUB_TOKEN and GITHUB_REPOSITORY are required')
-}
-
-const [owner, repo] = repository.split('/')
-if (!owner || !repo) {
-    throw new Error(`Invalid GITHUB_REPOSITORY: ${repository}`)
-}
-
-const baseUrl = `https://api.github.com/repos/${owner}/${repo}`
-const headers = {
-    'Accept': 'application/vnd.github+json',
-    'Authorization': `Bearer ${token}`,
-    'User-Agent': 'latex-workspace-secure-daily-release'
-}
-
-async function getJson(path) {
-    const response = await fetch(`${baseUrl}${path}`, { headers })
-    if (!response.ok) {
-        return { error: `${response.status} ${response.statusText}` }
-    }
-    return response.json()
-}
-
-function summarizeBySeverity(items, selector) {
+async function alertSummary(getPage, path, getSeverity) {
     const counts = new Map()
-    for (const item of items) {
-        const severity = selector(item) ?? 'unknown'
-        counts.set(severity, (counts.get(severity) ?? 0) + 1)
+    const visited = new Set()
+    let next = path
+    while (next) {
+        if (visited.has(next)) {
+            return 'Unavailable'
+        }
+        visited.add(next)
+        const page = await getPage(next)
+        if (!page) {
+            return 'Unavailable'
+        }
+        for (const item of page.items) {
+            const value = getSeverity(item)
+            const severity = severities.includes(value) ? value : 'unknown'
+            counts.set(severity, (counts.get(severity) ?? 0) + 1)
+        }
+        next = page.next
     }
-    return [ ...counts.entries() ]
-        .sort((left, right) => left[0].localeCompare(right[0]))
-        .map(([severity, count]) => `${severity}: ${count}`)
-        .join(', ')
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
+    const breakdown = severities.filter(value => counts.has(value))
+        .map(value => `${value}: ${counts.get(value)}`).join(', ')
+    return `- Open alerts: ${total}${breakdown ? `\n- By severity: ${breakdown}` : ''}`
 }
 
-function renderList(title, items, renderItem, error) {
-    if (error) {
-        return `## ${title}\n\nUnavailable: ${error}\n`
+export async function buildReleaseNotes(env, request = fetch) {
+    const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repository } = env
+    if (!token || !repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+        throw new Error('A GitHub token and owner/repository are required')
     }
-    if (items.length === 0) {
-        return `## ${title}\n\n- None\n`
+    const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'latex-workspace-secure-weekly-preview'
     }
-    return `## ${title}\n\n${items.map(renderItem).join('\n')}\n`
+    async function getPage(path) {
+        try {
+            const url = new URL(`https://api.github.com/repos/${repository}${path}`)
+            const response = await request(url, { headers })
+            if (response.ok) {
+                const items = await response.json()
+                if (Array.isArray(items)) {
+                    const nextLink = response.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1]
+                    if (!nextLink) {
+                        return { items }
+                    }
+                    const next = new URL(nextLink, url)
+                    if (next.origin === url.origin && next.pathname === url.pathname) {
+                        return { items, next: `${path.split('?')[0]}${next.search}` }
+                    }
+                }
+            }
+        } catch {
+            // Keep transport errors and response content out of the public release.
+        }
+        return undefined
+    }
+
+    const [pulls, codeql, dependabot] = await Promise.all([
+        getPage('/pulls?state=open&per_page=10'),
+        alertSummary(getPage, '/code-scanning/alerts?state=open&tool_name=CodeQL&per_page=100',
+            alert => alert?.rule?.security_severity_level ?? alert?.rule?.severity),
+        alertSummary(getPage, '/dependabot/alerts?state=open&per_page=100',
+            alert => alert?.security_advisory?.severity)
+    ])
+    const pullList = pulls?.items.map(pull =>
+        `- [#${pull.number}](${pull.html_url}) ${pull.title} (@${pull.user?.login ?? 'unknown'})`).join('\n')
+    return [
+        '# Weekly Preview',
+        '',
+        '- Channel: GitHub weekly preview (`daily` tag)',
+        `- Stable base version: ${env.STABLE_VERSION ?? 'unknown'}`,
+        `- Preview version: ${env.DAILY_VERSION ?? 'unknown'}`,
+        `- GitHub run number: ${env.GITHUB_RUN_NUMBER ?? 'unknown'}`,
+        `- Commit: ${env.GITHUB_SHA ?? 'unknown'}`,
+        `- Generated at: ${new Date().toISOString()}`,
+        '',
+        '## Open Pull Requests',
+        '',
+        pulls ? pullList || '- None' : 'Unavailable',
+        '',
+        '## Open CodeQL Alerts',
+        '',
+        codeql,
+        '',
+        '## Open Dependabot Alerts',
+        '',
+        dependabot,
+        ''
+    ].join('\n')
 }
 
-const pullsResponse = await getJson('/pulls?state=open&per_page=10')
-const codeScanningResponse = await getJson('/code-scanning/alerts?state=open&per_page=20')
-const dependabotResponse = await getJson('/dependabot/alerts?state=open&per_page=20')
-
-const pulls = Array.isArray(pullsResponse) ? pullsResponse : []
-const codeqlAlerts = Array.isArray(codeScanningResponse)
-    ? codeScanningResponse.filter(alert => (alert.tool?.name ?? '').toLowerCase().includes('codeql'))
-    : []
-const dependabotAlerts = Array.isArray(dependabotResponse) ? dependabotResponse : []
-
-const stableVersion = process.env.STABLE_VERSION ?? 'unknown'
-const dailyVersion = process.env.DAILY_VERSION ?? 'unknown'
-const sha = process.env.GITHUB_SHA ?? 'unknown'
-const runNumber = process.env.GITHUB_RUN_NUMBER ?? 'unknown'
-const generatedAt = new Date().toISOString()
-
-const notes = [
-    '# Weekly Preview',
-    '',
-    '- Channel: GitHub weekly preview (`daily` tag)',
-    `- Stable base version: ${stableVersion}`,
-    `- Preview version: ${dailyVersion}`,
-    `- GitHub run number: ${runNumber}`,
-    `- Commit: ${sha}`,
-    `- Generated at: ${generatedAt}`,
-    '',
-    renderList(
-        'Open Pull Requests',
-        pulls,
-        pull => `- [#${pull.number}](${pull.html_url}) ${pull.title} (@${pull.user?.login ?? 'unknown'})`,
-        pullsResponse.error
-    ).trimEnd(),
-    '',
-    codeScanningResponse.error
-        ? `## Open CodeQL Alerts\n\nUnavailable: ${codeScanningResponse.error}\n`
-        : [
-            '## Open CodeQL Alerts',
-            '',
-            `- Summary: ${summarizeBySeverity(codeqlAlerts, alert => alert.rule?.security_severity_level ?? alert.rule?.severity) || 'none'}`,
-            ...(codeqlAlerts.length === 0
-                ? [ '- None' ]
-                : codeqlAlerts.slice(0, 10).map(alert =>
-                    `- [${alert.rule?.id ?? 'unknown'}](${alert.html_url}) ${alert.most_recent_instance?.location?.path ?? 'unknown path'} (${alert.rule?.security_severity_level ?? alert.rule?.severity ?? 'unknown'})`
-                ))
-        ].join('\n'),
-    '',
-    dependabotResponse.error
-        ? `## Open Dependabot Alerts\n\nUnavailable: ${dependabotResponse.error}\n`
-        : [
-            '## Open Dependabot Alerts',
-            '',
-            `- Summary: ${summarizeBySeverity(dependabotAlerts, alert => alert.security_advisory?.severity) || 'none'}`,
-            ...(dependabotAlerts.length === 0
-                ? [ '- None' ]
-                : dependabotAlerts.slice(0, 10).map(alert =>
-                    `- [${alert.dependency?.package?.name ?? 'unknown'}](${alert.html_url}) ${alert.security_advisory?.summary ?? 'No summary'} (${alert.security_advisory?.severity ?? 'unknown'})`
-                ))
-        ].join('\n'),
-    ''
-].join('\n')
-
-writeFileSync(outputPath, notes, 'utf8')
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    const outputPath = process.argv[2]
+    if (!outputPath) {
+        throw new Error('Usage: node ./dev/buildDailyReleaseNotes.mjs <output-path>')
+    }
+    writeFileSync(outputPath, await buildReleaseNotes(process.env), 'utf8')
+}

@@ -169,6 +169,9 @@ jobs:
           grep -q 'gh release create daily' "$file" || { echo "Weekly preview must refresh the GitHub daily prerelease."; exit 1; }
           grep -q -- '--prerelease' "$file" || { echo "Weekly GitHub preview must stay marked as prerelease."; exit 1; }
 
+      - name: Verify public preview notes summarize security alerts
+        run: node --test dev/buildDailyReleaseNotes.test.mjs
+
       - name: Ensure shared publish action covers both registry credentials
         run: |
           file=.github/actions/publish-extension/action.yml
