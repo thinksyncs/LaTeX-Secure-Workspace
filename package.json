@@ -3077,7 +3077,7 @@
   },
   "dependencies": {
     "@unified-latex/unified-latex-util-arguments": "1.8.1",
-    "@unified-latex/unified-latex-util-parse": "1.8.1",
+    "@unified-latex/unified-latex-util-parse": "1.8.4",
     "@unified-latex/unified-latex-util-to-string": "1.8.1",
     "cross-spawn": "^7.1.1",
     "glob": "^14.0.6",

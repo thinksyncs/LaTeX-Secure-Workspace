@@ -10,7 +10,7 @@ describe(testFileSuiteName(__filename), () => {
         ) as { dependencies?: Record<string, string> }
 
         assert.strictEqual(packageJson.dependencies?.['@unified-latex/unified-latex-util-arguments'], '1.8.1')
-        assert.strictEqual(packageJson.dependencies?.['@unified-latex/unified-latex-util-parse'], '1.8.1')
+        assert.strictEqual(packageJson.dependencies?.['@unified-latex/unified-latex-util-parse'], '1.8.4')
         assert.strictEqual(packageJson.dependencies?.['@unified-latex/unified-latex-util-to-string'], '1.8.1')
     })
 })
