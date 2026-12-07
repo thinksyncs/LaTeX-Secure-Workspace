@@ -3,14 +3,12 @@ name: Bug Report
 about: Create a bug report to help us resolve problems
 ---
 
-> _Please fill the following fields with a star (*) and provide as much related information as possible._
+> This is a public report. For a suspected vulnerability, use the private contact in [SECURITY.md](https://github.com/thinksyncs/LaTeX-Secure-Workspace/blob/master/SECURITY.md).
 
 ## Pre-checks*
 > _Please change the following `[ ]` to `[x]` for confirmation._
 - [ ] The issue has not been reported in this repository.
-- [ ] The issue remains after disabling all other extensions and restarting Visual Studio Code.
-- [ ] The [upstream FAQ](https://github.com/James-Yu/LaTeX-Workshop/wiki/FAQ) cannot address the issue.
-- [ ] The issue is not related to compiling a document, or the document can be successfully compiled in the OS terminal but not in Visual Studio Code with this extension.
+- [ ] For a build issue, I tried the bundled English or Japanese sample, or described where setup stopped.
 
 ## Environment*
 > _Please write exact version numbers instead of descriptors such as `latest`._
@@ -28,7 +26,7 @@ about: Create a bug report to help us resolve problems
 - 
 
 ### Reproduction Steps
-> _Please list out the steps to reproduce your bug. Include relevant environmental variables or any other configuration._
+> For a build issue, tell us which sample and build route you used (system TeX, managed TeX, or Docker), which command you ran, and what happened. A minimal public example is enough.
 1. 
 2. 
 3. 
@@ -40,16 +38,13 @@ about: Create a bug report to help us resolve problems
 
 ## Logs
 ### LaTeX Workspace Security Output*
-> _Please paste the whole log messages below, not parts of ones. The log should start with `New log placeholder %WS1% registered`._
+> Paste the first relevant error, plus a few surrounding lines if needed. Redact private paths, user names, document text and credentials.
 ```
-[Paste the log here. Do not remove the surrounding backquotes (`).]
+[Redacted error excerpt]
 ```
 
 ### Developer Tools Console
-> _Please paste the whole log messages below, not parts of ones. This console logs can sometimes be very important in many cases. To access the log, click `Help` -> `Toggle Developer Tools` -> `Console`._
-```
-[Paste the log here. Do not remove the surrounding backquotes (`).]
-```
+> Optional. If the extension failed to activate or the preview is blank, add the relevant redacted error from **Help → Toggle Developer Tools → Console**.
 
 ## Anything Else?
 > _Add any other context about the problem below._

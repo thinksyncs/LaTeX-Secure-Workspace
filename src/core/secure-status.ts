@@ -1,5 +1,6 @@
 import * as path from 'path'
 import * as vscode from 'vscode'
+import { firstPdfReadiness } from '../compile/local-setup'
 import { runBuildTool } from '../compile/tool-runner'
 import { getAvailableRecipes, getSecureBuildExecution } from '../compile/recipe'
 import { lw } from '../lw'
@@ -123,6 +124,7 @@ async function renderReport(kind: ReportKind): Promise<string> {
         ...(execution === 'docker' ? [`- LaTeX image configured: ${dockerImage ? 'yes' : 'no'}`] : []),
         ...(dockerTool ? [formatTexToolStatus(dockerTool)] : []),
         ...texTools.map(formatTexToolStatus),
+        ...(!workspaceBlocker && execution !== 'docker' ? ['', '### First-PDF readiness', '', firstPdfReadiness(configurationScope), ''] : []),
         `- Process PATH: \`${escapeInlineCode(process.env.PATH ?? '(unset)')}\``,
         ...(!buildReady ? [
             `- Guidance: ${workspaceBlocker ?? (execution === 'docker'

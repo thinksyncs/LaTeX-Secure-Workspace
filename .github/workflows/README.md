@@ -6,7 +6,7 @@ The release automation uses one public registry channel and one preview artifact
 
 - `stable-release.yml`: builds from a published GitHub release tag, waits for approval through the protected `marketplace` environment, publishes the package to the VS Code Marketplace, and fails closed in the canonical repository if the Marketplace credential is missing.
 - `auto-stable-release.yml`: watches the required push CI workflows on `master`, creates the matching stable GitHub release when they have all passed for the current `package.json` version, and dispatches `stable-release.yml` for that tag.
-- `daily-release.yml`: builds, tests, packages a daily preview VSIX, refreshes the rolling GitHub `daily` prerelease, and attaches summaries of open pull requests, CodeQL alerts, and Dependabot alerts. It does not publish to extension registries.
+- `daily-release.yml`: runs on Mondays at 00:00 UTC, builds, tests, and packages a weekly preview VSIX, refreshes the rolling GitHub `daily` prerelease, and attaches summaries of open pull requests, CodeQL alerts, and Dependabot alerts. It does not publish to extension registries.
 - `docker-secure-builds.yml`: runs the production Docker wrapper with the fixed pdfLaTeX and LuaLaTeX profiles against a digest-pinned TeX Live image.
 - `managed-tex-install.yml`: verifies lightweight and Japanese TinyTeX installations and first PDFs on Linux, macOS, and Windows. Checks Japanese text and embedded IPAex fonts, with no preinstalled TeX/third-party Perl on PATH, and saves PDF/JSON evidence. It gates automatic stable releases; no system TeX or OS PATH is changed.
 
@@ -27,7 +27,7 @@ Stable Marketplace publication is prepared only after the required push CI, incl
 
 The `npm-audit.yml` workflow intentionally runs both `npm run audit:prod` and `npm run audit:full` on pushes and pull requests. The production gate keeps shipped dependencies clean, while the full gate mirrors Dependabot's dynamic npm audit behavior so dev-only advisories fail fast before they reappear as separate Dependabot update failures.
 
-The daily and stable release jobs rerun `npm run audit:prod` immediately before VSIX packaging. This final gate prevents a release from including a runtime vulnerability disclosed after the commit's earlier CI checks completed.
+The weekly preview and stable release jobs rerun `npm run audit:prod` immediately before VSIX packaging. This final gate prevents a release from including a runtime vulnerability disclosed after the commit's earlier CI checks completed.
 
 The security guardrails also run `npm run audit:native`, which scans `package-lock.json` for native addon and prebuild indicators, including N-API prebuild package families. Dev-only packaging dependencies may be reported for review. Runtime indicators fail unless they are explicitly reviewed and the audit confirms that `.vscodeignore` keeps them out of the VSIX payload.
 

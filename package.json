@@ -1,12 +1,15 @@
 {
   "name": "tex-workspace-secure",
   "displayName": "LaTeX Workspace Security",
-  "description": "Secure LaTeX tools for VS Code with project-local completions, manual build, diagnostics, and a local PDF tab viewer with SyncTeX.",
+  "description": "Build LaTeX on demand and preview PDFs in VS Code with SyncTeX. Use local pdfLaTeX or an isolated Docker build.",
   "icon": "icons/marketplace.png",
-  "version": "11.5.5",
+  "version": "11.5.7",
   "publisher": "ToppyMicroServices",
   "license": "MIT",
   "homepage": "https://github.com/thinksyncs/LaTeX-Secure-Workspace",
+  "bugs": {
+    "url": "https://github.com/thinksyncs/LaTeX-Secure-Workspace/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/thinksyncs/LaTeX-Secure-Workspace.git"
@@ -623,6 +626,11 @@
         "category": "LaTeX Workspace Security",
         "icon": "$(debug-start)",
         "enablement": "!virtualWorkspace && isWorkspaceTrusted"
+      },
+      {
+        "command": "latex-workshop.check-weekly-preview",
+        "title": "%command.check-weekly-preview%",
+        "category": "LaTeX Workspace Security"
       },
       {
         "command": "latex-workshop.setup-local",
@@ -3063,7 +3071,7 @@
     "test:docker": "node ./dev/testDockerBuild.mjs",
     "test:fuzz": "node --test ./test/fuzz/*.test.js",
     "test:integration": "node ./dev/runTestCi.mjs",
-    "test:node": "node --test ./test/node/fixture-selection.test.js ./test/node/test-command-boundaries.test.js ./test/node/windows-build.test.js ./test/node/product-surface.test.js ./test/node/reliability-state.test.js ./test/node/pdf-scroll-rendering.test.js ./test/node/glob-compatibility.test.js ./test/node/dependency-security.test.js ./test/fuzz/graphics-diagnostics-utils.test.js ./test/fuzz/parser.fast-check.test.js",
+    "test:node": "node --test ./test/node/weekly-preview.test.js ./test/node/fixture-selection.test.js ./test/node/test-command-boundaries.test.js ./test/node/windows-build.test.js ./test/node/product-surface.test.js ./test/node/reliability-state.test.js ./test/node/pdf-scroll-rendering.test.js ./test/node/glob-compatibility.test.js ./test/node/dependency-security.test.js ./test/fuzz/graphics-diagnostics-utils.test.js ./test/fuzz/parser.fast-check.test.js",
     "watch-src": "tsc -watch -p tsconfig.json",
     "update-grammar": "node ./dev/update-grammar.mjs"
   },
@@ -3071,8 +3079,8 @@
     "@unified-latex/unified-latex-util-arguments": "1.8.1",
     "@unified-latex/unified-latex-util-parse": "1.8.4",
     "@unified-latex/unified-latex-util-to-string": "1.8.1",
-    "cross-spawn": "^7.0.6",
-    "glob": "^13.0.6",
+    "cross-spawn": "^7.1.1",
+    "glob": "^14.0.6",
     "iconv-lite": "^0.6.3",
     "latex-utensils": "^6.2.0",
     "mathjax-full": "^3.2.2",
@@ -3080,7 +3088,7 @@
     "pdfjs-dist": "5.4.394",
     "tmp": "^0.2.4",
     "workerpool": "^9.2.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "overrides": {
     "@vscode/vsce": "$@vscode/vsce",
@@ -3088,6 +3096,8 @@
       "ajv": "^8.18.0"
     },
     "brace-expansion": "5.0.12",
+    "glob": "$glob",
+    "minimatch@>=7": "^11.0.8",
     "undici": "^7.29.1",
     "flatted": "^3.4.2",
     "fast-uri": "^3.1.8",

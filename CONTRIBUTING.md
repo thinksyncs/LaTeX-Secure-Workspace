@@ -90,3 +90,8 @@ You can refer to:
 - ./test/README.md
 - ./.github/workflows/README.md
 - https://github.com/James-Yu/LaTeX-Workshop/wiki
+
+
+## Following up on open discussions
+
+Open issues and pull requests stay open for replies while a decision is pending. The maintainer records the reason for a hold, the responsible role, and a next review date in the thread. After that date, update the existing triage record with the result or a new date. Age alone does not resolve or lock a discussion. A maintainer may limit a conversation for spam, abuse, or a specific moderation need and records the reason and responsible moderator. Report vulnerabilities through the private channel in [SECURITY.md](SECURITY.md).

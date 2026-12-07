@@ -1,8 +1,8 @@
-name: Daily Release
+name: Weekly Preview Release
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 0 * * 1'
   workflow_dispatch:
 
 permissions: read-all
@@ -33,25 +33,30 @@ jobs:
         cache: npm
     - name: Install dependencies
       run: npm ci --ignore-scripts
-    - name: Compute daily release version
+    - name: Compute preview release version
       id: version
       env:
         GITHUB_RUN_NUMBER: ${{ github.run_number }}
       run: node ./dev/computeDailyVersion.mjs >> "$GITHUB_OUTPUT"
-    - name: Apply daily version
-      run: npm version --no-git-tag-version "${{ steps.version.outputs.daily_version }}"
-    - name: Verify daily release build
+    - name: Apply preview version
+      run: |
+        npm version --no-git-tag-version "${{ steps.version.outputs.daily_version }}"
+        npm pkg set texWorkspaceChannel=weekly
+    - name: Verify preview release build
       run: xvfb-run -a npm run release:verify
     - name: Audit production dependencies before packaging
       run: npm run audit:prod
-    - name: Package daily VSIX
+    - name: Package preview VSIX
       id: package
       run: |
         mkdir -p "$RUNNER_TEMP/vsix"
-        vsix_path="$RUNNER_TEMP/vsix/${{ steps.version.outputs.package_name }}-${{ steps.version.outputs.daily_version }}.vsix"
+        vsix_path="$RUNNER_TEMP/vsix/${{ steps.version.outputs.package_name }}-${{ steps.version.outputs.daily_version }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.vsix"
         npx vsce package --out "$vsix_path"
+        receipt="$RUNNER_TEMP/vsix/verification-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+        python3 dev/verifyWeeklyVsix.py "$vsix_path" "${{ steps.version.outputs.daily_version }}" "$receipt"
+        echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
         echo "vsix_path=$vsix_path" >> "$GITHUB_OUTPUT"
-    - name: Build daily release notes
+    - name: Build preview release notes
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         GITHUB_REPOSITORY: ${{ github.repository }}
@@ -60,7 +65,7 @@ jobs:
         STABLE_VERSION: ${{ steps.version.outputs.stable_version }}
         DAILY_VERSION: ${{ steps.version.outputs.daily_version }}
       run: node ./dev/buildDailyReleaseNotes.mjs "$RUNNER_TEMP/daily-release-notes.md"
-    - name: Refresh rolling daily GitHub prerelease
+    - name: Refresh rolling GitHub preview
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
@@ -69,13 +74,15 @@ jobs:
         fi
         git tag --force daily "$GITHUB_SHA"
         git push origin refs/tags/daily --force
-        gh release create daily "${{ steps.package.outputs.vsix_path }}" \
-          --title "Daily Build ${{ steps.version.outputs.daily_version }}" \
+        gh release create daily "${{ steps.package.outputs.vsix_path }}" "${{ steps.package.outputs.receipt }}" \
+          --title "Weekly Preview ${{ steps.version.outputs.daily_version }}" \
           --prerelease \
           --notes-file "$RUNNER_TEMP/daily-release-notes.md"
-    - name: Archive daily VSIX artifact
+    - name: Archive preview VSIX artifact
       uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
       with:
         name: daily-vsix
-        path: ${{ steps.package.outputs.vsix_path }}
-        retention-days: 5
+        path: |
+          ${{ steps.package.outputs.vsix_path }}
+          ${{ steps.package.outputs.receipt }}
+        retention-days: 14

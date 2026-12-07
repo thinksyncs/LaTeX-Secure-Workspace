@@ -1,4 +1,5 @@
 {
+  "command.check-weekly-preview": "Check Weekly Preview on GitHub",
   "command.hostPort": "Share (on host) / Acquire (on guest) Live Share host port",
   "command.navigate-envpair": "Navigate to matching \\begin{}/\\end{}",
   "command.select-envname": "Select the current environment name",

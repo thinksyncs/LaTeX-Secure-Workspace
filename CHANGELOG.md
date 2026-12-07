@@ -1,5 +1,37 @@
 # Change Log
 
+## [11.5.7] - 2026-12-07
+
+### User impact
+
+- When creating the Japanese first-PDF sample for a local build, use **Choose TeX Profile…** to open the profile picker. This also works when `latexmk` and `pdflatex` are already installed but CJK or IPAex fonts are missing.
+- Japanese-language VS Code now shows the sample and folder pickers, status action, and completion messages in Japanese.
+
+### Required action
+
+- To add Japanese support, select **Japanese TeX — 日本語** in the picker, review the download, then run **Build LaTeX project** with the sample open. If you already have the tools and fonts, build the sample directly.
+
+### Known limitations
+
+- The profile shortcut is available on supported local hosts using local TeX. If you use Docker, the container image must supply the Japanese packages and fonts.
+
+## [11.5.6] - 2026-12-06
+
+### User impact
+
+- Before approving a local pdfLaTeX build, see which tools the selected installation provides and which CJK and IPAex files the Japanese sample needs. Open **Show secure build status** to review the check again.
+- Use **Check Weekly Preview on GitHub** to see the latest weekly run and its tested environment. The command offers the VSIX when its verification record matches that run. It reports an unavailable or failed check separately.
+- The English and Japanese setup instructions identify the extension, show the expected first PDF, and explain how to diagnose common build errors and request support.
+
+### Required action
+
+- Update through VS Code Marketplace. Existing settings and local build consent continue to apply.
+
+### Known limitations
+
+- The readiness check looks in the selected managed installation and standard system TeX directories. A custom TeX tree can contain files the check cannot find.
+- Weekly preview verification requires access to GitHub. The stable extension and the weekly GitHub prerelease use separate distribution channels.
+
 ## [11.5.5] - 2026-10-29
 
 ### User impact
