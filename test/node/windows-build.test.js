@@ -210,3 +210,38 @@ test('Windows local recipe resolves the same extension policy from its cwd', t =
         assert.equal(other.args[2], otherDrive)
     }
 })
+
+test('the same validation child times first receipt and ACL read across split writes', async () => {
+    const {createTiming, stages} = await import('../../dev/storageTiming.mjs')
+    let clock = 0
+    const timer = createTiming(() => clock)
+    assert.equal(timer.report().lastMarker, null)
+    clock = 1300
+    timer.receive('LW_STORAGE_CHECK phase=script-st')
+    clock += 3
+    timer.receive('art elapsedMs=4\r\n')
+    timer.receive('ignored line with private data\nLW_STORAGE_CHECK phase=validated elapsedMs=1\n')
+    for (const [i, name] of stages.entries()) {
+        if (i > 0) {
+            clock += 10
+            timer.receive(`LW_STORAGE_CHECK phase=${name} elapsedMs=${i * 10}\n`)
+        }
+    }
+    const result = timer.report()
+    assert.equal(result.firstMarkerMs, 1303)
+    assert.equal(result.aclReadMs, 10)
+    assert.equal(result.validationMs, 1353)
+    assert.deepEqual(result.phases.map(x => x.phase), stages)
+    assert.doesNotMatch(JSON.stringify(result), /private data/)
+})
+
+test('an incomplete phase sequence cannot imply validation or a timed ACL read', async () => {
+    const {createTiming, stages} = await import('../../dev/storageTiming.mjs')
+    const timer = createTiming(() => 0)
+    for (const [i, name] of stages.slice(0, 4).entries()) {
+        timer.receive(`LW_STORAGE_CHECK phase=${name} elapsedMs=${i}\n`)
+    }
+    timer.receive('LW_STORAGE_CHECK phase=acl-read elapsedMs=1\n' + 'x'.repeat(8000))
+    assert.equal(timer.report().lastMarker, 'acl-start')
+    assert.equal(timer.report().aclReadMs, null)
+})
