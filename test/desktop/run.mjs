@@ -28,7 +28,9 @@ async function until(check, what, timeout = 30000) {
 async function command(win, title) {
     await win.keyboard.press('F1')
     const palette = win.locator('.quick-input-widget:visible')
-    await palette.locator('input').first().fill('>' + title)
+    await palette.waitFor()
+    // F1 enters command mode and places the caret after the ">" prefix.
+    await win.keyboard.insertText(title)
     const entry = palette.locator('.monaco-list-row').filter({ hasText: title }).first()
     await entry.waitFor({ timeout: 20000 })
     await entry.click()
@@ -72,7 +74,11 @@ async function setup(win, screenshot, missing) {
     await local.waitFor()
     await screenshot('first-run')
     await local.click()
-    if (!missing) return
+    if (!missing) {
+        await win.getByText(/Local pdfLaTeX is ready/).first().waitFor()
+        await screenshot('local-ready')
+        return
+    }
     await win.getByText('Install Lightweight TeX', { exact: true }).first().waitFor()
     await screenshot('missing-tools')
     const guide = win.getByText('Installation Guide', { exact: true }).first()

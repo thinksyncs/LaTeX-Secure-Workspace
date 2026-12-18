@@ -39,6 +39,7 @@ jobs:
         if: runner.os == 'macOS'
         run: node test/desktop/run.mjs scroll
       - name: Install the pinned Linux build with its packaged Chromium sandbox
+        id: linux-code
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}
         run: |
@@ -50,16 +51,17 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs missing
       - name: Build the original sample using the pinned Docker image
-        if: runner.os == 'Linux'
+        if: "!cancelled() && steps.linux-code.outcome == 'success'"
         env:
           LATEXWORKSHOP_DOCKER_TEST_IMAGE: texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c
         run: |
           docker pull "$LATEXWORKSHOP_DOCKER_TEST_IMAGE"
           xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs docker
       - uses: ./.github/actions/setup-texlive-linux
-        if: runner.os == 'Linux'
+        id: linux-tex
+        if: "!cancelled() && steps.linux-code.outcome == 'success'"
       - name: Build the same sample in a new local-TeX profile
-        if: runner.os == 'Linux'
+        if: "!cancelled() && steps.linux-tex.outcome == 'success'"
         run: xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs local
       - name: Store test-window images, generated samples and platform details
         if: always()
