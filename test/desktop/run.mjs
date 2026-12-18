@@ -130,10 +130,13 @@ async function main() {
         prefs['latex-workshop.docker.path'] = 'docker'
         prefs[setting] = 'onSave'
     }
+    if (mode === 'scroll') {
+        prefs['workbench.editorAssociations'] = { '*.pdf': 'tex-workspace-secure.pdf-preview' }
+    }
     const report = { mode, os: os.type(), release: os.release(), arch: os.arch(), cpu: os.cpus()[0].model,
         node: process.version, vscode: version, revision: process.env.GITHUB_SHA, captures: [] }
     await fs.writeFile(path.join(profile, 'User/settings.json'), JSON.stringify(prefs))
-    const executablePath = await downloadAndUnzipVSCode(version)
+    const executablePath = process.platform === 'linux' ? '/usr/share/code/code' : await downloadAndUnzipVSCode(version)
     const opened = mode === 'scroll' ? 'scroll.pdf' : 't.tex'
     if (mode === 'scroll') {
         const { document } = await import('./scroll.mjs')
@@ -146,7 +149,7 @@ async function main() {
         env: Object.fromEntries(allowed.filter(k => process.env[k]).map(k => [k, process.env[k]])),
         args: ['--user-data-dir=' + profile, '--extensions-dir=' + path.join(tmp, 'extensions'),
             '--extensionDevelopmentPath=' + root, '--locale=en', '--skip-welcome', '--skip-release-notes',
-            '--disable-telemetry', '--new-window', workspace, path.join(workspace, opened)]
+            '--disable-telemetry', '--new-window', workspace]
     })
     const win = await app.firstWindow()
     win.setDefaultTimeout(15000)
@@ -161,6 +164,10 @@ async function main() {
         if (await trust.isVisible() || await trust.waitFor({ timeout: 7000 }).then(() => true, () => false)) {
             await trust.click()
         }
+        // Open via Explorer after editor contributions have loaded. Passing a file
+        // on the CLI can force the default text editor even for a PDF.
+        await win.locator('.explorer-viewlet .monaco-list-row').filter({ hasText: opened }).first().dblclick()
+        console.log(mode, 'opened fixture in Explorer')
         if (mode === 'scroll') {
             const { check } = await import('./scroll.mjs')
             report.scroll = await check(await contentFrame(win, 'canvas.pageCanvas'), screenshot)
