@@ -54,9 +54,18 @@ async function verifySetting(win, configured, screenshot) {
     await win.keyboard.press(modifier + '+,')
     const query = win.locator('.settings-editor .settings-header input, .settings-editor .settings-header textarea').first()
     await query.waitFor()
+    // Prove the extension settings are indexed before interpreting an empty result.
+    await query.fill('@id:latex-workshop.docker.enabled')
+    await win.getByText(/Use Docker or Podman for isolated builds/).first().waitFor()
     await query.fill('@id:' + setting)
-    const warning = win.getByText(/Auto build is disabled in this secure build/i).first()
+    const warning = win.locator('.setting-item-deprecation-message').filter({
+        hasText: 'Auto build is disabled in this secure build'
+    }).first()
     if (configured) {
+        if (!await warning.waitFor({ timeout: 3500 }).then(() => true, () => false)) {
+            await screenshot('deprecated-id-search')
+            await query.fill('@modified ' + setting)
+        }
         await warning.waitFor()
     } else {
         await win.getByText(/No [sS]ettings [fF]ound|No [rR]esults|No [sS]ettings [mM]atch/i).first().waitFor()
@@ -97,10 +106,27 @@ async function build(win, workspace, screenshot) {
     await until(async () => (await fs.readFile(pdf).catch(() => Buffer.alloc(0)))
         .subarray(0, 5).toString() === '%PDF-', 'sample PDF', 120000)
     const frame = await contentFrame(win, 'canvas.pageCanvas')
+    await frame.locator('#zoomSelect').selectOption('2')
+    await until(() => frame.locator('canvas.pageCanvas:not(.pageCanvasPlaceholder)').first()
+        .evaluate(c => c.width >= 1100), 'zoomed page')
+    await frame.locator('#searchInput').fill('abcd')
+    await frame.locator('#statusText').filter({ hasText: '1/1 page 1' }).waitFor({ state: 'attached' })
     await until(() => frame.locator('canvas.pageCanvas').first().evaluate(canvas => {
-        const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
-        let ink = 0
-        for (let i = 0; i < rgba.length; i += 4) if (rgba[i] < 170) ink++
+        // Restrict the assertion to the upper half. The page number alone must not pass.
+        const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height / 2).data
+        let ink = 0, x = 0, y = 0
+        for (let i = 0; i < rgba.length; i += 4) {
+            if (rgba[i] >= 170) continue
+            ink++
+            x += (i / 4) % canvas.width
+            y += Math.floor((i / 4) / canvas.width)
+        }
+        if (ink) {
+            const viewer = document.getElementById('viewerContainer')
+            const page = canvas.getBoundingClientRect(), view = viewer.getBoundingClientRect()
+            viewer.scrollLeft += page.left - view.left + x / ink * page.width / canvas.width - view.width / 2
+            viewer.scrollTop += page.top - view.top + y / ink * page.height / canvas.height - view.height / 2
+        }
         return ink > 20 && ink < rgba.length / 40
     }), 'painted sample text')
     await screenshot('sample')
@@ -179,11 +205,12 @@ async function main() {
             report.scroll = await check(await contentFrame(win, 'canvas.pageCanvas'), screenshot)
         } else {
             await win.locator('.monaco-editor .view-lines').filter({ hasText: 'abcd' }).first().waitFor()
-            if (mode !== 'local') await verifySetting(win, mode === 'docker', screenshot)
+            if (mode === 'missing') await verifySetting(win, false, screenshot)
             if (mode !== 'docker') await setup(win, screenshot, mode === 'missing')
             if (mode !== 'missing') {
                 const pdf = await build(win, workspace, screenshot)
                 await fs.copyFile(pdf, path.join(output, 't.pdf'))
+                if (mode === 'docker') await verifySetting(win, true, screenshot)
             }
         }
         report.passed = true
