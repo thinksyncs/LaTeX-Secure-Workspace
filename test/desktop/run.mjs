@@ -55,9 +55,16 @@ async function verifySetting(win, configured, screenshot) {
     const query = win.locator('.settings-editor .settings-header input, .settings-editor .settings-header textarea').first()
     await query.waitFor()
     // Prove the extension settings are indexed before interpreting an empty result.
-    await query.fill('@id:latex-workshop.docker.enabled')
+    async function search(id) {
+        // The search editor keeps its own model. Replacing a hidden textarea
+        // value can append the second query to the previous one.
+        await query.focus()
+        await win.keyboard.press(modifier + '+a')
+        await win.keyboard.insertText('@id:' + id)
+    }
+    await search('latex-workshop.docker.enabled')
     await win.getByText(/Use Docker or Podman for isolated builds/).first().waitFor()
-    await query.fill('@id:' + setting)
+    await search(setting)
     const warning = win.locator('.setting-item-deprecation-message').filter({
         hasText: 'Auto build is disabled in this secure build'
     }).first()
