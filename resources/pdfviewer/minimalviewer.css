@@ -2,7 +2,7 @@
     --viewer-background: #1e1e1e;
     --page-background: #ffffff;
     --page-border: rgba(128, 128, 128, 0.35);
-    --status-foreground: rgba(255, 255, 255, 0.78);
+    --status-foreground: var(--vscode-foreground, #eee);
 }
 
 html,
@@ -24,6 +24,7 @@ body {
 }
 
 #statusBar {
+    background: var(--vscode-editor-background, #1e1e1e);
     box-sizing: border-box;
     min-height: 40px;
     padding: 6px 10px;
@@ -37,6 +38,7 @@ body {
 
 #viewerControls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
 }
@@ -46,10 +48,10 @@ body {
 #viewerControls select {
     box-sizing: border-box;
     height: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid var(--vscode-contrastBorder, var(--vscode-input-border, #888));
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--status-foreground);
+    background: var(--vscode-input-background, #333);
+    color: var(--vscode-input-foreground, #fff);
     font: inherit;
 }
 
@@ -88,6 +90,9 @@ body {
 }
 
 #pages {
+    /* Center small pages, but never place a zoomed left edge at negative scrollLeft. */
+    width: max-content;
+    min-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;

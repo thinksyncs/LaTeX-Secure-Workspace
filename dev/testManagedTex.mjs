@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createTiming, stages } from './storageTiming.mjs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -25,12 +26,14 @@ if (japaneseUser) {
     assert.match(process.env.USERPROFILE, /[^\x20-\x7e]/)
     assert.match(root, /[^\x20-\x7e]/)
     assert.ok(managed.isWindowsAsciiStorage(storage))
-    const validationStarted = performance.now()
+    const timing = createTiming()
     try {
-        await managed.validatePrivateTexStorage(storage, path.resolve('resources/check-private-tex-storage.ps1'))
-        privateStorageTiming = { validationMs: Math.round(performance.now() - validationStarted) }
+        await managed.validatePrivateTexStorage(storage, path.resolve('resources/check-private-tex-storage.ps1'), timing.receive)
+        privateStorageTiming = timing.report()
+        assert.deepEqual(privateStorageTiming.phases.map(item => item.phase), stages)
     } catch (error) {
-        console.error(JSON.stringify({ event: 'private-storage-validation-failed', elapsedMs: Math.round(performance.now() - validationStarted), killed: error.killed, signal: error.signal, code: error.code, phases: String(error.stderr ?? '').split(/\r?\n/).filter(line => line.startsWith('LW_STORAGE_CHECK ')) }))
+        console.error(JSON.stringify({ event: 'private-storage-validation-failed', ...timing.report(),
+            killed: error.killed, signal: error.signal, code: error.code }))
         throw error
     }
     const startupStarted = performance.now()
@@ -38,13 +41,6 @@ if (japaneseUser) {
         ['-NoProfile', '-NonInteractive', '-Command', "Write-Output 'ready'"], { windowsHide: true, timeout: 15000, maxBuffer: 65536 })
     assert.equal(startup.stdout.trim(), 'ready')
     privateStorageTiming.warmStartupMs = Math.round(performance.now() - startupStarted)
-    const diagnostic = await run(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-        ['-NoProfile', '-NonInteractive', '-File', path.resolve('resources/check-private-tex-storage.ps1'), '-Directory', storage, '-Diagnostics'],
-        { windowsHide: true, timeout: 15000, maxBuffer: 65536 })
-    const phases = [...diagnostic.stderr.matchAll(/LW_STORAGE_CHECK phase=([a-z-]+) elapsedMs=(\d+)/g)]
-        .map(match => ({ phase: match[1], elapsedMs: Number(match[2]) }))
-    assert.deepEqual(phases.map(item => item.phase), ['script-start', 'module-loaded', 'path-checked', 'acl-start', 'acl-read', 'validated'])
-    privateStorageTiming.phases = phases
     console.log(JSON.stringify({ event: 'private-storage-timing', ...privateStorageTiming, order: 'validation-before-warm-startup' }))
 }
 // Test with no existing TeX or third-party Perl on PATH. This changes only this

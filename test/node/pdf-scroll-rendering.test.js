@@ -12,6 +12,20 @@ const source = fs.readFileSync(path.resolve(__dirname, '../../resources/pdfviewe
 const ast = ts.createSourceFile('minimalviewer.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
 const limits = import('../../resources/pdfviewer/renderlimits.mjs')
 
+test('rounded backing dimensions stay bounded at zoom and extreme aspect ratios', async () => {
+    const { computeOutputScale, PDF_VIEWER_LIMITS: caps } = await limits
+    for (const [width, height] of [[1224, 1584], [1190.55, 1683.78], [200000, 300], [1, 60000], [600, 800]]) {
+        for (const dpr of [1, 1.2, 2]) {
+            const scale = computeOutputScale({ width, height }, dpr)
+            const w = Math.ceil(width * scale), h = Math.ceil(height * scale)
+            assert.ok(w > 0 && h > 0 && w <= caps.maxCanvasDimension && h <= caps.maxCanvasDimension)
+            assert.ok(w * h <= caps.maxCanvasPixels)
+            if (width === 1224) assert.ok(scale > 0.87)
+            if (width === 600) assert.equal(scale, Math.min(dpr, caps.maxOutputScale))
+        }
+    }
+})
+
 function deferred() {
     let resolve
     const promise = new Promise(done => { resolve = done })

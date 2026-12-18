@@ -52,10 +52,24 @@ export function computeOutputScale(viewport, devicePixelRatio, limits = PDF_VIEW
         limits.maxCanvasDimension / viewportHeight,
     )
 
-    return Math.max(
-        limits.minOutputScale,
-        Math.min(deviceScale, pixelScale, dimensionScale),
-    )
+    // Canvas backing dimensions are independently rounded up. The product of
+    // the rounded dimensions can exceed the budget even at pixelScale.
+    const target = Math.min(Math.max(limits.minOutputScale, deviceScale), pixelScale, dimensionScale)
+    const fits = scale => {
+        const width = Math.ceil(viewportWidth * scale)
+        const height = Math.ceil(viewportHeight * scale)
+        return width <= limits.maxCanvasDimension && height <= limits.maxCanvasDimension
+            && width * height <= limits.maxCanvasPixels
+    }
+    if (fits(target)) return target
+    let low = 0
+    let high = target
+    for (let i = 0; i < 24; i++) {
+        const mid = (low + high) / 2
+        if (fits(mid)) low = mid
+        else high = mid
+    }
+    return low
 }
 
 export function enqueueSerialRender(previousRender, render) {

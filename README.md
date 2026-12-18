@@ -30,6 +30,26 @@ For an existing project, open its main `.tex` document and run the same build co
 
 **Docker** is the supported route for LuaLaTeX and for container isolation. The fixed build recipe disables shell escape. Docker runs without network access, mounts the source read-only and writes build output to `.lw-security`. See the [Docker setup](./docs/manual/README.md#optional-docker-setup) and [security boundaries](./docs/security-hardening.md) before choosing a setup for your team.
 
+### First Docker build
+
+1. Start Docker and confirm that `docker version` reports both the client and the server. Pull the image before building.
+
+   ```sh
+   docker pull texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c
+   ```
+
+2. Run **Preferences: Open User Settings (JSON)**. Merge these entries into the existing object, keeping your other settings.
+
+   ```json
+   {
+     "latex-workshop.docker.enabled": true,
+     "latex-workshop.docker.image.latex": "texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c",
+     "latex-workshop.docker.path": "docker"
+   }
+   ```
+
+3. Save the [sample](./samples/sample/t.tex) as `t.tex` in a trusted empty folder. Open the folder, select the file and run **Build LaTeX project**. Look for `abcd` in the preview of `.lw-security/t.pdf`. The [manual](./docs/manual/README.md#optional-docker-setup) lists the platform tested and how to switch back.
+
 ## Updates and support
 
 - **Stable:** install or update through [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure). For deployment review, [stable GitHub releases](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/latest) provide the VSIX and SPDX SBOM with build attestations.

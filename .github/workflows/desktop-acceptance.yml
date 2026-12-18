@@ -1,0 +1,73 @@
+name: Desktop acceptance
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/desktop-acceptance.yml'
+      - 'test/desktop/**'
+      - 'resources/pdfviewer/**'
+      - 'resources/local-setup.md'
+      - 'src/compile/local-setup.ts'
+      - 'src/compile/first-pdf.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Isolated VS Code on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: '22'
+      - name: Compile the development extension and install the pinned test driver
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix test/desktop --ignore-scripts
+          npm run compile
+      - name: Exercise rapid scrolling in a real macOS workbench
+        if: runner.os == 'macOS'
+        run: node test/desktop/run.mjs scroll
+      - name: Install the pinned Linux build with its packaged Chromium sandbox
+        id: linux-code
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --proto '=https' -fsS --retry 3 -o code.deb https://packages.microsoft.com/repos/code/pool/main/c/code/code_1.100.3-1748872405_amd64.deb
+          echo 'e7cb412158c61cd9022e89d06650b913c5a27b88f9b36ddd6e8fa2812ff69a58  code.deb' | sha256sum -c -
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y ./code.deb
+          test "$(dpkg-query -W -f='${Version}' code)" = '1.100.3-1748872405'
+      - name: Check first-run choices and the bundled guide before installing TeX
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs missing
+      - name: Build the original sample using the pinned Docker image
+        if: "!cancelled() && steps.linux-code.outcome == 'success'"
+        env:
+          LATEXWORKSHOP_DOCKER_TEST_IMAGE: texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c
+        run: |
+          docker pull "$LATEXWORKSHOP_DOCKER_TEST_IMAGE"
+          xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs docker
+      - uses: ./.github/actions/setup-texlive-linux
+        id: linux-tex
+        if: "!cancelled() && steps.linux-code.outcome == 'success'"
+      - name: Build the same sample in a new local-TeX profile
+        if: "!cancelled() && steps.linux-tex.outcome == 'success'"
+        run: xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs local
+      - name: Store test-window images, generated samples and platform details
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: desktop-${{ matrix.os }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: warn
