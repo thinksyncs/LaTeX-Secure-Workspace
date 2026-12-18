@@ -30,6 +30,26 @@ VS Code で論文や技術文書を書き、好きなタイミングで PDF を�
 
 **Docker** は LuaLaTeX を使う場合や、ビルドをコンテナ内で隔離したい場合に選びます。固定のビルドレシピでは shell escape が無効です。Docker ビルドはネットワークを無効にし、原稿を読み取り専用でマウントして、成果物を `.lw-security` に出力します。[Docker の設定（英語）](./docs/manual/README.md#optional-docker-setup)と[セキュリティ上の境界](./docs/security-hardening.ja.md)で詳しく確認できます。
 
+### Docker で最初の PDF を作る
+
+1. Docker を起動し、`docker version` でクライアントとサーバーの両方が応答することを確認します。ビルドの前に次のイメージを取得します。
+
+   ```sh
+   docker pull texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c
+   ```
+
+2. **Preferences: Open User Settings (JSON)** を開き、他の設定を残して次の項目を反映します。
+
+   ```json
+   {
+     "latex-workshop.docker.enabled": true,
+     "latex-workshop.docker.image.latex": "texlive/texlive@sha256:bd551dda2195c6830bb714f731d74c4f71cda812178abae15a206fd68b5dbb7c",
+     "latex-workshop.docker.path": "docker"
+   }
+   ```
+
+3. 信頼できる空のフォルダーに[サンプル](./samples/sample/t.tex)を `t.tex` として保存します。フォルダーを開き、ファイルを選んで **LaTeXプロジェクトをビルド**（**Build LaTeX project**）を実行します。`.lw-security/t.pdf` のプレビューで `abcd` を確認してください。[マニュアル](./docs/manual/README.md#optional-docker-setup)に検証した環境と切り替え方法を記載しています。
+
 ## 更新と問い合わせ
 
 - **安定版** は [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) からインストール・更新できます。組織での導入確認には、[GitHub の安定版リリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/latest)から VSIX、SPDX SBOM、ビルドのアテステーションを確認できます。

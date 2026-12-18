@@ -54,7 +54,14 @@ test('Docker manual matches the pinned CI image and README links to local setup'
     assert.equal(settings['latex-workshop.docker.image.latex'], image)
     assert.equal(settings['latex-workshop.docker.enabled'], true)
     assert.equal(settings['latex-workshop.docker.path'], 'docker')
-    assert.ok(manual.includes(`docker pull ${image}`))
+    for (const document of [manual, readme, read('README.ja.md')]) {
+        assert.ok(document.includes(`docker pull ${image}`))
+        assert.deepEqual(JSON.parse(document.match(/```json\n([\s\S]*?)```/)[1]), settings)
+        for (const term of ['docker version', 'User Settings (JSON)', 'samples/sample/t.tex',
+            'Build LaTeX project', '.lw-security/t.pdf', 'abcd']) {
+            assert.ok(document.includes(term), term)
+        }
+    }
     assert.ok(readme.includes('./docs/manual/README.md#optional-docker-setup'))
     assert.ok(readme.includes('Use Local TeX'))
     assert.ok(readme.includes('./resources/local-setup.md'))

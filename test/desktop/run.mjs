@@ -47,7 +47,9 @@ async function contentFrame(win, selector) {
 
 async function picture(win, file) {
     // The Playwright target is the single controlled workbench, never the desktop.
-    await win.locator('.monaco-workbench').first().screenshot({ path: file, timeout: 15000 })
+    await win.locator('.monaco-workbench').first().screenshot({
+        path: file, timeout: 15000, animations: 'disabled'
+    })
 }
 
 async function verifySetting(win, configured, screenshot) {

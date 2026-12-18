@@ -52,7 +52,9 @@ After the first PDF:
    }
    ```
 
-4. Build the [first-PDF sample](../../resources/local-setup.md#3-build-a-small-document). Docker mode does not require local `latexmk` or `pdflatex`. The default profile is `secure-latexmk`; choose `secure-lualatexmk` through **Build with recipe** for LuaLaTeX.
+4. Save the [sample](../../samples/sample/t.tex) as `t.tex` in a trusted empty folder. Open the folder, select the file and run **Build LaTeX project**. Verify that the preview of `.lw-security/t.pdf` shows `abcd`. The [first-PDF guide](../../resources/local-setup.md#3-build-a-small-document) also gives a sample you can type.
+
+Docker mode does not require local `latexmk` or `pdflatex`. The default profile is `secure-latexmk`. Choose `secure-lualatexmk` through **Build with recipe** for LuaLaTeX.
 
 This image is pinned in [Linux CI](../../.github/workflows/docker-secure-builds.yml). The recorded [Linux/amd64 run](https://github.com/thinksyncs/LaTeX-Secure-Workspace/actions/runs/34818569833) passed both profiles; it does not establish macOS, Windows, ARM, or Podman compatibility. The image is large, so allow time and disk space for its first download.
 
