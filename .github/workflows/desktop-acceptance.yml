@@ -43,10 +43,10 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}
         run: |
-          curl --proto '=https' -fsS --retry 3 -o code.deb https://packages.microsoft.com/repos/code/pool/main/c/code/code_1.96.0-1733888194_amd64.deb
-          echo 'fbc5026ea43b81e08f1526bd6a75629cad6dec6111049f967aa45a9e36737749  code.deb' | sha256sum -c -
+          curl --proto '=https' -fsS --retry 3 -o code.deb https://packages.microsoft.com/repos/code/pool/main/c/code/code_1.100.3-1748872405_amd64.deb
+          echo 'e7cb412158c61cd9022e89d06650b913c5a27b88f9b36ddd6e8fa2812ff69a58  code.deb' | sha256sum -c -
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y ./code.deb
-          test "$(dpkg-query -W -f='${Version}' code)" = '1.96.0-1733888194'
+          test "$(dpkg-query -W -f='${Version}' code)" = '1.100.3-1748872405'
       - name: Check first-run choices and the bundled guide before installing TeX
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1440x960x24" node test/desktop/run.mjs missing

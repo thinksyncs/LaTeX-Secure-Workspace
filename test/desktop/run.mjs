@@ -10,7 +10,7 @@ import { downloadAndUnzipVSCode } from '@vscode/test-electron'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const mode = process.argv[2]
-const version = '1.96.0'
+const version = process.platform === 'linux' ? '1.100.3' : '1.96.0'
 const setting = 'latex-workshop.latex.autoBuild.run'
 const sample = path.join(root, 'samples/sample/t.tex')
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
@@ -62,10 +62,6 @@ async function verifySetting(win, configured, screenshot) {
         hasText: 'Auto build is disabled in this secure build'
     }).first()
     if (configured) {
-        if (!await warning.waitFor({ timeout: 3500 }).then(() => true, () => false)) {
-            await screenshot('deprecated-id-search')
-            await query.fill('@modified ' + setting)
-        }
         await warning.waitFor()
     } else {
         await win.getByText(/No [sS]ettings [fF]ound|No [rR]esults|No [sS]ettings [mM]atch/i).first().waitFor()
@@ -108,7 +104,14 @@ async function build(win, workspace, screenshot) {
     const frame = await contentFrame(win, 'canvas.pageCanvas')
     await frame.locator('#zoomSelect').selectOption('2')
     await until(() => frame.locator('canvas.pageCanvas:not(.pageCanvasPlaceholder)').first()
-        .evaluate(c => c.width >= 1100), 'zoomed page')
+        .evaluate(c => c.clientWidth >= 1100), 'zoomed page')
+    const geometry = await frame.locator('canvas.pageCanvas').first().evaluate(canvas => {
+        const viewer = canvas.ownerDocument.getElementById('viewerContainer')
+        viewer.scrollLeft = 0
+        return { pixels: canvas.width * canvas.height,
+            left: canvas.getBoundingClientRect().left - viewer.getBoundingClientRect().left }
+    })
+    assert.ok(geometry.pixels <= 1500000 && geometry.left >= -1, JSON.stringify(geometry))
     await frame.locator('#searchInput').fill('abcd')
     await frame.locator('#statusText').filter({ hasText: '1/1 page 1' }).waitFor({ state: 'attached' })
     await until(() => frame.locator('canvas.pageCanvas').first().evaluate(canvas => {
@@ -122,7 +125,7 @@ async function build(win, workspace, screenshot) {
             y += Math.floor((i / 4) / canvas.width)
         }
         if (ink) {
-            const viewer = document.getElementById('viewerContainer')
+            const viewer = canvas.ownerDocument.getElementById('viewerContainer')
             const page = canvas.getBoundingClientRect(), view = viewer.getBoundingClientRect()
             viewer.scrollLeft += page.left - view.left + x / ink * page.width / canvas.width - view.width / 2
             viewer.scrollTop += page.top - view.top + y / ink * page.height / canvas.height - view.height / 2
