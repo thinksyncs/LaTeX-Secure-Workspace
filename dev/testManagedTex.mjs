@@ -28,8 +28,12 @@ if (japaneseUser) {
     assert.ok(managed.isWindowsAsciiStorage(storage))
     const timing = createTiming()
     try {
-        await managed.validatePrivateTexStorage(storage, path.resolve('resources/check-private-tex-storage.ps1'), timing.receive)
+        await managed.validatePrivateTexStorage(storage, path.resolve('resources/check-private-tex-storage.ps1'),
+            timing.receive, timing.spawned)
         privateStorageTiming = timing.report()
+        assert.notEqual(privateStorageTiming.spawnMs, null)
+        assert.notEqual(privateStorageTiming.firstStderrMs, null)
+        assert.equal(privateStorageTiming.nextMarker, null)
         assert.deepEqual(privateStorageTiming.phases.map(item => item.phase), stages)
     } catch (error) {
         console.error(JSON.stringify({ event: 'private-storage-validation-failed', ...timing.report(),

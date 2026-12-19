@@ -216,6 +216,8 @@ test('the same validation child times first receipt and ACL read across split wr
     let clock = 0
     const timer = createTiming(() => clock)
     assert.equal(timer.report().lastMarker, null)
+    clock = 15
+    timer.spawned()
     clock = 1300
     timer.receive('LW_STORAGE_CHECK phase=script-st')
     clock += 3
@@ -228,11 +230,55 @@ test('the same validation child times first receipt and ACL read across split wr
         }
     }
     const result = timer.report()
+    assert.equal(result.spawnMs, 15)
+    assert.equal(result.firstStderrMs, 1300)
     assert.equal(result.firstMarkerMs, 1303)
+    assert.equal(result.nextMarker, null)
     assert.equal(result.aclReadMs, 10)
     assert.equal(result.validationMs, 1353)
     assert.deepEqual(result.phases.map(x => x.phase), stages)
     assert.doesNotMatch(JSON.stringify(result), /private data/)
+})
+
+test('a silent 15056 ms timeout carries no evidence of an ACL read', async () => {
+    const {createTiming} = await import('../../dev/storageTiming.mjs')
+    let clock = 0
+    const timer = createTiming(() => clock)
+    clock = 15056
+    timer.receive('')
+    const silent = timer.report()
+    assert.deepEqual(silent, {
+        validationMs: 15056, spawnMs: null, firstStderrMs: null,
+        firstMarkerMs: null, lastMarker: null, nextMarker: 'script-start', aclReadMs: null, phases: []
+    })
+    clock = 0
+    const launched = createTiming(() => clock)
+    clock = 21
+    launched.spawned()
+    clock = 15056
+    assert.deepEqual(launched.report(), {...silent, spawnMs: 21})
+})
+
+test('unrecognized stderr and fragments of an oversized line cannot imply script start', async () => {
+    const {createTiming} = await import('../../dev/storageTiming.mjs')
+    let clock = 0
+    const timer = createTiming(() => clock)
+    timer.spawned()
+    clock = 32
+    timer.receive('private data'.repeat(100))
+    timer.receive('LW_STORAGE_CHECK phase=script-start elapsedMs=1\r')
+    timer.receive('\n')
+    const result = timer.report()
+    assert.equal(result.spawnMs, 0)
+    assert.equal(result.firstStderrMs, 32)
+    assert.equal(result.firstMarkerMs, null)
+    assert.equal(result.nextMarker, 'script-start')
+    assert.doesNotMatch(JSON.stringify(result), /private data/)
+    clock = 100
+    timer.receive('LW_STORAGE_CHECK phase=script-start elapsedMs=2\r\n')
+    assert.equal(timer.report().firstMarkerMs, 100)
+    assert.equal(timer.report().nextMarker, 'module-loaded')
+    assert.equal(timer.report().firstStderrMs, 32)
 })
 
 test('an incomplete phase sequence cannot imply validation or a timed ACL read', async () => {
@@ -243,5 +289,6 @@ test('an incomplete phase sequence cannot imply validation or a timed ACL read',
     }
     timer.receive('LW_STORAGE_CHECK phase=acl-read elapsedMs=1\n' + 'x'.repeat(8000))
     assert.equal(timer.report().lastMarker, 'acl-start')
+    assert.equal(timer.report().nextMarker, 'acl-read')
     assert.equal(timer.report().aclReadMs, null)
 })
