@@ -50,7 +50,9 @@ export async function rememberManagedTexStorage(root: string): Promise<void> {
     privateStorageConfigured = true
 }
 
-export async function validatePrivateTexStorage(root: string, script: string, observe?: (chunk: string) => void): Promise<void> {
+export async function validatePrivateTexStorage(
+    root: string, script: string, observe?: (chunk: string) => void, onSpawn?: () => void
+): Promise<void> {
     if (process.platform !== 'win32' || !isWindowsAsciiStorage(root)) {
         throw new Error('Choose an existing private local folder with an absolute ASCII path, without short-path aliases.')
     }
@@ -58,6 +60,9 @@ export async function validatePrivateTexStorage(root: string, script: string, ob
     const validation = run(path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
         ['-NoProfile', '-NonInteractive', '-File', script, '-Directory', root, '-Diagnostics'],
         { windowsHide: true, timeout: 15000, maxBuffer: 64 * 1024 })
+    if (onSpawn) {
+        validation.child.once('spawn', onSpawn)
+    }
     if (observe) {
         validation.child.stderr?.on('data', (chunk: Buffer | string) => observe(chunk.toString()))
     }
