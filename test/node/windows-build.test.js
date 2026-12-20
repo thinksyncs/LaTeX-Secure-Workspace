@@ -259,6 +259,73 @@ test('a silent 15056 ms timeout carries no evidence of an ACL read', async () =>
     assert.deepEqual(launched.report(), {...silent, spawnMs: 21})
 })
 
+test('a silent storage termination samples the next startup once and reports only timing and status', async () => {
+    const {sampleStartupAfterSilentTermination} = await import('../../dev/storageTiming.mjs')
+    const silent = {firstStderrMs: null, firstMarkerMs: null}
+    const termination = {killed: true, signal: 'SIGTERM', code: null, stdout: '', stderr: ''}
+    let clock = 15_000
+    let calls = 0
+    const result = await sampleStartupAfterSilentTermination(silent, {...termination, code: 1}, async () => {
+        calls++
+        clock += 83
+        return {stdout: Buffer.from('ready\r\n'), stderr: 'untrusted test output'}
+    }, () => clock)
+    assert.deepEqual(result, {outcome: 'ready', elapsedMs: 83})
+    assert.equal(calls, 1)
+
+    const diagnosticFailure = await sampleStartupAfterSilentTermination(silent, termination, async () => {
+        clock += 5000
+        throw Object.assign(new Error('untrusted test diagnostic'), termination)
+    }, () => clock)
+    assert.deepEqual(diagnosticFailure, {outcome: 'terminated', elapsedMs: 5000})
+    const unexpected = await sampleStartupAfterSilentTermination(silent, termination, async () => {
+        return {stdout: 'untrusted test output'}
+    }, () => clock)
+    assert.deepEqual(unexpected, {outcome: 'unexpected-output', elapsedMs: 0})
+    const missingOutput = await sampleStartupAfterSilentTermination(silent, termination, async () => ({}), () => clock)
+    assert.deepEqual(missingOutput, {outcome: 'unexpected-output', elapsedMs: 0})
+
+    let clockReads = 0
+    const unavailableElapsed = await sampleStartupAfterSilentTermination(silent, termination, async () => {
+        return {stdout: 'ready'}
+    }, () => {
+        if (clockReads++ > 0) throw new Error('clock unavailable')
+        return clock
+    })
+    assert.deepEqual(unavailableElapsed, {outcome: 'ready', elapsedMs: null})
+
+    let unexpectedStarts = 0
+    const unavailableStart = await sampleStartupAfterSilentTermination(silent, termination, async () => {
+        unexpectedStarts++
+        return {stdout: 'ready'}
+    }, () => { throw new Error('clock unavailable') })
+    assert.deepEqual(unavailableStart, {outcome: 'failed', elapsedMs: null})
+    assert.equal(unexpectedStarts, 0)
+})
+
+test('other storage failures never start a second PowerShell process', async () => {
+    const {sampleStartupAfterSilentTermination} = await import('../../dev/storageTiming.mjs')
+    const silent = {firstStderrMs: null, firstMarkerMs: null}
+    const termination = {killed: true, signal: 'SIGTERM', code: null, stdout: '', stderr: ''}
+    let calls = 0
+    const probe = async () => {
+        calls++
+        return {stdout: 'ready'}
+    }
+    for (const [timing, error] of [
+        [{}, termination],
+        [{...silent, firstStderrMs: 22}, termination],
+        [{...silent, firstMarkerMs: 22}, termination],
+        [silent, {...termination, code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'}],
+        [silent, {...termination, stdout: 'partial output'}],
+        [silent, {...termination, stderr: 'partial output'}],
+        [silent, {...termination, killed: false, signal: null, code: 1}],
+    ]) {
+        assert.equal(await sampleStartupAfterSilentTermination(timing, error, probe), null)
+    }
+    assert.equal(calls, 0)
+})
+
 test('unrecognized stderr and fragments of an oversized line cannot imply script start', async () => {
     const {createTiming} = await import('../../dev/storageTiming.mjs')
     let clock = 0
