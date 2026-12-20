@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createTiming, stages } from './storageTiming.mjs'
+import { createTiming, sampleStartupAfterSilentTermination, stages } from './storageTiming.mjs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -27,6 +27,11 @@ if (japaneseUser) {
     assert.match(root, /[^\x20-\x7e]/)
     assert.ok(managed.isWindowsAsciiStorage(storage))
     const timing = createTiming()
+    const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows',
+        'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    const startPowerShell = timeout => run(powershell,
+        ['-NoProfile', '-NonInteractive', '-Command', "Write-Output 'ready'"],
+        { windowsHide: true, timeout, maxBuffer: 65536 })
     try {
         await managed.validatePrivateTexStorage(storage, path.resolve('resources/check-private-tex-storage.ps1'),
             timing.receive, timing.spawned)
@@ -36,13 +41,19 @@ if (japaneseUser) {
         assert.equal(privateStorageTiming.nextMarker, null)
         assert.deepEqual(privateStorageTiming.phases.map(item => item.phase), stages)
     } catch (error) {
-        console.error(JSON.stringify({ event: 'private-storage-validation-failed', ...timing.report(),
-            killed: error.killed, signal: error.signal, code: error.code }))
-        throw error
+        const failedTiming = timing.report()
+        const startupAfterFailure = await sampleStartupAfterSilentTermination(
+            failedTiming, error, () => startPowerShell(5000))
+        const code = Number.isInteger(error?.code) || ['ENOENT', 'EACCES', 'EPERM', 'EINVAL',
+            'ERR_CHILD_PROCESS_STDIO_MAXBUFFER', 'ERR_ASSERTION'].includes(error?.code)
+            ? error.code : null
+        console.error(JSON.stringify({ event: 'private-storage-validation-failed', ...failedTiming,
+            killed: error?.killed === true, signal: error?.signal === 'SIGTERM' ? 'SIGTERM' : null,
+            code, startupAfterFailure }))
+        throw new Error('Windows storage validation failed. See the timing record above.')
     }
     const startupStarted = performance.now()
-    const startup = await run(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-        ['-NoProfile', '-NonInteractive', '-Command', "Write-Output 'ready'"], { windowsHide: true, timeout: 15000, maxBuffer: 65536 })
+    const startup = await startPowerShell(15000)
     assert.equal(startup.stdout.trim(), 'ready')
     privateStorageTiming.warmStartupMs = Math.round(performance.now() - startupStarted)
     console.log(JSON.stringify({ event: 'private-storage-timing', ...privateStorageTiming, order: 'validation-before-warm-startup' }))
