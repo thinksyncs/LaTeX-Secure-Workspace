@@ -135,9 +135,12 @@ jobs:
       with:
         name: vsix-macos
         path: ${{ runner.temp }}/vsix/*.vsix
-    - name: Archive test logs
+        if-no-files-found: error
+    - name: Archive test logs and first local PDF
       if: always()
       uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
       with:
         name: test-log
-        path: test/log/**/*.log
+        path: |
+          test/log/**/*.log
+          test/log/local-first-build.pdf
