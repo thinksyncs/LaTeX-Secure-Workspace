@@ -3080,7 +3080,7 @@
     "@unified-latex/unified-latex-util-parse": "1.8.4",
     "@unified-latex/unified-latex-util-to-string": "1.8.1",
     "cross-spawn": "^7.1.1",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "iconv-lite": "^0.6.3",
     "latex-utensils": "^6.2.0",
     "mathjax-full": "^3.2.2",
@@ -3088,20 +3088,20 @@
     "pdfjs-dist": "5.4.394",
     "tmp": "^0.2.4",
     "workerpool": "^9.2.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "overrides": {
     "@vscode/vsce": "$@vscode/vsce",
     "@secretlint/config-loader": {
       "ajv": "^8.18.0"
     },
-    "brace-expansion": "5.0.12",
+    "brace-expansion": "5.1.6",
     "glob": "$glob",
-    "minimatch@>=7": "^11.0.8",
+    "minimatch@>=7": "^11.0.31",
     "undici": "^7.29.1",
     "flatted": "^3.4.2",
     "fast-uri": "^3.1.8",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "linkify-it": "^5.0.2",
     "speech-rule-engine": {
       "@xmldom/xmldom": "0.9.12"
