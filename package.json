@@ -820,7 +820,8 @@
       {
         "command": "latex-workshop.checkcitations",
         "title": "%command.checkcitations%",
-        "category": "LaTeX Workspace Security"
+        "category": "LaTeX Workspace Security",
+        "enablement": "!virtualWorkspace && isWorkspaceTrusted"
       }
     ],
     "keybindings": [

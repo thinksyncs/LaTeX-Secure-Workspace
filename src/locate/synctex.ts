@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import * as fs from 'fs'
 import * as path from 'path'
 import * as cs from 'cross-spawn'
+import type { ChildProcessWithoutNullStreams } from 'child_process'
 import { lw } from '../lw'
 import type { SyncTeXRecordToPDF, SyncTeXRecordToPDFAll, SyncTeXRecordToTeX } from '../types'
 import { syncTeXToPDF, syncTeXToTeX } from './synctex/worker'
@@ -9,6 +10,7 @@ import { confirmWorkspaceCommandExecution, getSecureConfigurationValue, getSecur
 import { replaceArgumentPlaceholders } from '../utils/utils'
 import { isSameRealPath } from '../utils/pathnormalize'
 import type { ClientRequest } from '../../types/latex-workshop-protocol-types'
+import { prepareWindowsDockerWrapper, prepareWindowsTool } from '../utils/windows-build'
 
 const logger = lw.log('Locator')
 
@@ -372,8 +374,31 @@ function callSyncTeXToPDF(line: number, col: number, filePath: string, pdfUri: v
     }
     const logTag = docker ? 'Docker' : 'SyncTeX'
     logger.log(`Forward from ${filePath} to ${pdfUri.toString(true)} on line ${line}.`)
+    const pdfDirectory = path.dirname(pdfUri.fsPath)
     const runSyncTeX = () => new Promise<SyncTeXRecordToPDF | SyncTeXRecordToPDFAll[]>((resolve, reject) => {
-        const proc = cs.spawn(command, args, {cwd: path.dirname(pdfUri.fsPath)})
+        let proc: ChildProcessWithoutNullStreams
+        try {
+            if (process.platform === 'win32') {
+                const roots = [
+                    ...(vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []),
+                    pdfDirectory
+                ]
+                const invocation = docker
+                    ? prepareWindowsDockerWrapper(command, args, process.env, roots,
+                        getSecureConfigurationValueSync(pdfUri, 'docker.path', 'docker').trim() || 'docker')
+                    : prepareWindowsTool(command, args, process.env, roots)
+                proc = cs.spawn(invocation.command, invocation.args, {
+                    cwd: pdfDirectory, env: invocation.env,
+                    windowsVerbatimArguments: invocation.windowsVerbatimArguments
+                })
+            } else {
+                proc = cs.spawn(command, args, {cwd: pdfDirectory})
+            }
+        } catch (error) {
+            logger.logError(`(${logTag}) Forward SyncTeX failed, fallback to synctex.js.`, error)
+            reject(error)
+            return
+        }
         proc.stdout.setEncoding('utf8')
         proc.stderr.setEncoding('utf8')
 

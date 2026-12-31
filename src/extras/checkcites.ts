@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import { EOL } from 'os'
 import { lw } from '../lw'
 import * as path from 'path'
+import { runBuildTool } from '../compile/tool-runner'
 
 const logger = lw.log('Citations', 'Linter')
 
@@ -19,9 +20,16 @@ export function checkCitations() {
     return []
   }
 
-  const {stdout, error} = lw.external.sync('checkcites', ['-u', auxFile], {
-    cwd: lw.root.dir.path,
-  })
+  let execution: ReturnType<typeof runBuildTool>
+  try {
+    execution = runBuildTool('checkcites', ['-u', auxFile], {
+      cwd: lw.root.dir.path,
+    })
+  } catch (error) {
+    logger.logError('Error checking citations.', error)
+    return []
+  }
+  const {stdout, error} = execution
   if (error) {
     logger.logError('Error checking citations.', error)
     return []

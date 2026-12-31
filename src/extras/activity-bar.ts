@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import { lw } from '../lw'
 
 lw.onConfigChange('latex.recipes', update)
+lw.onDispose(vscode.workspace.onDidGrantWorkspaceTrust(update))
 
 function buildNode(parent: LaTeXCommand, children: LaTeXCommand[]) {
     if (children.length > 0) {
@@ -65,7 +66,9 @@ async function buildCommandTree(): Promise<LaTeXCommand[]> {
         new LaTeXCommand(await lw.language.getLocaleString('command.bibalign'), {command: 'latex-workshop.bibalign'}),
         new LaTeXCommand(await lw.language.getLocaleString('command.bibsort'), {command: 'latex-workshop.bibsort'}, 'sort-precedence'),
         new LaTeXCommand(await lw.language.getLocaleString('command.bibalignsort'), {command: 'latex-workshop.bibalignsort'}),
-        new LaTeXCommand(await lw.language.getLocaleString('command.checkcitations'), {command: 'latex-workshop.checkcitations'})
+        ...(vscode.workspace.isTrusted ? [
+            new LaTeXCommand(await lw.language.getLocaleString('command.checkcitations'), {command: 'latex-workshop.checkcitations'})
+        ] : [])
     ])
     commands.push(node)
     return commands
