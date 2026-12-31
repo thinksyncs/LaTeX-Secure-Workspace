@@ -36,7 +36,7 @@ test('resolved glob, matcher, WebSocket and YAML copies meet security floors', (
     const lock = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package-lock.json'), 'utf8'))
     const minima = {
         glob: '15.0.14', minimatch: '11.0.25', '@isaacs/nonrecursive-glob-match': '1.1.11',
-        ws: '8.23.4', 'js-yaml': '4.3.3', 'brace-expansion': '5.1.6'
+        ws: '8.23.4', 'js-yaml': '4.3.3', 'brace-expansion': '5.1.6', parse5: '8.1.1'
     }
     for (const [name, minimum] of Object.entries(minima)) {
         const copies = Object.entries(lock.packages).filter(([key, entry]) =>
@@ -44,7 +44,7 @@ test('resolved glob, matcher, WebSocket and YAML copies meet security floors', (
         assert.ok(copies.length > 0, name)
         for (const [key, entry] of copies) {
             assert.ok(semver.gte(entry.version, minimum), `${key}: ${entry.version} < ${minimum}`)
-            if (name === 'js-yaml') assert.equal(entry.dev, true, `${key} must remain a tooling dependency`)
+            if (name === 'js-yaml' || name === 'parse5') assert.equal(entry.dev, true, `${key} must remain a tooling dependency`)
         }
     }
     const fromGlob = createRequire(require.resolve('glob/raw'))
@@ -53,6 +53,11 @@ test('resolved glob, matcher, WebSocket and YAML copies meet security floors', (
     assert.equal(installedMatcher.minimatch('日本語.bib', '*.bib'), true)
     assert.equal(installedMatcher.minimatch('日本語.tex', '*.bib'), false)
     assert.ok(fromMatcher.resolve('@isaacs/nonrecursive-glob-match').includes('nonrecursive-glob-match'))
+})
+
+test('VSIX tooling HTML parser preserves ordinary Unicode and entity text', () => {
+    const { parseFragment, serialize } = fromVsce('parse5')
+    assert.equal(serialize(parseFragment('<p>日本語 &amp; 😀</p>')), '<p>日本語 &amp; 😀</p>')
 })
 
 test('serialization escapes closing-script suffixes and retains ordinary values', () => {
