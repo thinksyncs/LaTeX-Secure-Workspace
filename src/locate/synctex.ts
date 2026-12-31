@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import * as fs from 'fs'
 import * as path from 'path'
 import * as cs from 'cross-spawn'
+import type { ChildProcessWithoutNullStreams } from 'child_process'
 import { lw } from '../lw'
 import type { SyncTeXRecordToPDF, SyncTeXRecordToPDFAll, SyncTeXRecordToTeX } from '../types'
 import { syncTeXToPDF, syncTeXToTeX } from './synctex/worker'
@@ -9,6 +10,7 @@ import { confirmWorkspaceCommandExecution, getSecureConfigurationValue, getSecur
 import { replaceArgumentPlaceholders } from '../utils/utils'
 import { isSameRealPath } from '../utils/pathnormalize'
 import type { ClientRequest } from '../../types/latex-workshop-protocol-types'
+import { prepareWindowsDockerWrapper, prepareWindowsTool } from '../utils/windows-build'
 
 const logger = lw.log('Locator')
 
@@ -20,6 +22,7 @@ export const synctex = {
         synctexToPDFCombined,
         computeToTeX,
         openTeX,
+        resolveReverseSyncTeXTarget,
         isReverseSyncTeXTargetAllowed,
         getCurrentEditorCoordinates,
         shouldUseNativeSyncTeX,
@@ -372,8 +375,31 @@ function callSyncTeXToPDF(line: number, col: number, filePath: string, pdfUri: v
     }
     const logTag = docker ? 'Docker' : 'SyncTeX'
     logger.log(`Forward from ${filePath} to ${pdfUri.toString(true)} on line ${line}.`)
+    const pdfDirectory = path.dirname(pdfUri.fsPath)
     const runSyncTeX = () => new Promise<SyncTeXRecordToPDF | SyncTeXRecordToPDFAll[]>((resolve, reject) => {
-        const proc = cs.spawn(command, args, {cwd: path.dirname(pdfUri.fsPath)})
+        let proc: ChildProcessWithoutNullStreams
+        try {
+            if (process.platform === 'win32') {
+                const roots = [
+                    ...(vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []),
+                    pdfDirectory
+                ]
+                const invocation = docker
+                    ? prepareWindowsDockerWrapper(command, args, process.env, roots,
+                        getSecureConfigurationValueSync(pdfUri, 'docker.path', 'docker').trim() || 'docker')
+                    : prepareWindowsTool(command, args, process.env, roots)
+                proc = cs.spawn(invocation.command, invocation.args, {
+                    cwd: pdfDirectory, env: invocation.env,
+                    windowsVerbatimArguments: invocation.windowsVerbatimArguments
+                })
+            } else {
+                proc = cs.spawn(command, args, {cwd: pdfDirectory})
+            }
+        } catch (error) {
+            logger.logError(`(${logTag}) Forward SyncTeX failed, fallback to synctex.js.`, error)
+            reject(error)
+            return
+        }
         proc.stdout.setEncoding('utf8')
         proc.stderr.setEncoding('utf8')
 
@@ -523,17 +549,21 @@ async function toPDFFromRef(args: {line: number, filePath: string}): Promise<voi
  */
 async function toTeX(data: Extract<ClientRequest, {type: 'reverse_synctex'}>, pdfUri: vscode.Uri) {
     const record = await computeToTeX(data, pdfUri)
-    if (record && await isReverseSyncTeXTargetAllowed(record.input, pdfUri)) {
-        await openTeX(record.input, record.line, record.column, data.textBeforeSelection, data.textAfterSelection)
-    } else if (record) {
+    if (!record) {
+        return
+    }
+    const target = await resolveReverseSyncTeXTarget(record.input, pdfUri)
+    if (target) {
+        await openTeX(target, record.line, record.column, data.textBeforeSelection, data.textAfterSelection)
+    } else {
         logger.log(`Backward SyncTeX blocked outside the PDF workspace: ${record.input}`)
     }
 }
 
-async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri): Promise<boolean> {
+async function resolveReverseSyncTeXTarget(input: string, pdfUri: vscode.Uri): Promise<vscode.Uri | undefined> {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(pdfUri)
     if (!workspaceFolder || workspaceFolder.uri.scheme !== 'file') {
-        return false
+        return undefined
     }
     try {
         const [workspacePath, inputPath] = await Promise.all([
@@ -541,10 +571,17 @@ async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri):
             fs.promises.realpath(path.resolve(input))
         ])
         const relative = path.relative(workspacePath, inputPath)
-        return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))
+        if (relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))) {
+            return vscode.Uri.file(inputPath)
+        }
     } catch {
-        return false
+        return undefined
     }
+    return undefined
+}
+
+async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri): Promise<boolean> {
+    return await resolveReverseSyncTeXTarget(input, pdfUri) !== undefined
 }
 
 /**
@@ -600,15 +637,14 @@ async function computeToTeX(data: Extract<ClientRequest, {type: 'reverse_synctex
 
 /**
  * Highlights the specified position in the TeX source file.
- * @param input - TeX source file path.
+ * @param uri - Authorized canonical TeX source file URI.
  * @param line
  * @param column
  * @param textBeforeSelection
  * @param textAfterSelection
  */
-async function openTeX(input: string, line: number, column: number, textBeforeSelection: string, textAfterSelection: string) {
-    const filePath = path.resolve(input)
-    const uri = lw.file.toUri(input)
+async function openTeX(uri: vscode.Uri, line: number, column: number, textBeforeSelection: string, textAfterSelection: string) {
+    const filePath = uri.fsPath
     try {
         await vscode.workspace.fs.stat(uri)
     } catch (_e) {

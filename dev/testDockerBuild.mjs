@@ -9,6 +9,7 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 const wrapper = path.join(repositoryRoot, 'scripts', 'latexmk')
 const image = process.env.LATEXWORKSHOP_DOCKER_TEST_IMAGE ?? ''
 const dockerPath = process.env.LATEXWORKSHOP_DOCKER_PATH ?? 'docker'
+const evidenceDir = process.env.LATEXWORKSHOP_DOCKER_TEST_EVIDENCE
 const fixedRecipeArguments = JSON.parse(
     readFileSync(path.join(repositoryRoot, 'src', 'compile', 'fixedSecureRecipeArguments.json'), 'utf8')
 )
@@ -148,6 +149,11 @@ try {
             testCase.name + ' wrote outside the isolated output directory.'
         )
 
+        if (evidenceDir) {
+            mkdirSync(evidenceDir, { recursive: true })
+            writeFileSync(path.join(evidenceDir, testCase.name + '.pdf'), pdf)
+            writeFileSync(path.join(evidenceDir, testCase.name + '.log'), log)
+        }
         console.log(testCase.name + ': Docker-isolated build passed')
     }
 } finally {

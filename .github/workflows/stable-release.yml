@@ -119,6 +119,14 @@ jobs:
       with:
         subject-path: ${{ steps.package.outputs.vsix_path }}
         sbom-path: ${{ steps.sbom.outputs.sbom_path }}
+    - name: Archive VSIX artifact
+      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+      with:
+        name: stable-vsix
+        if-no-files-found: error
+        path: |
+          ${{ steps.package.outputs.vsix_path }}
+          ${{ steps.sbom.outputs.sbom_path }}
     - name: Publish stable extension to Marketplace
       uses: ./.github/actions/publish-extension
       env:
@@ -130,10 +138,3 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: gh release upload "$RELEASE_TAG" "${{ steps.package.outputs.vsix_path }}" "${{ steps.sbom.outputs.sbom_path }}" --clobber
-    - name: Archive VSIX artifact
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
-      with:
-        name: stable-vsix
-        path: |
-          ${{ steps.package.outputs.vsix_path }}
-          ${{ steps.sbom.outputs.sbom_path }}

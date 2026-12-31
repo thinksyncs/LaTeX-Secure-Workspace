@@ -23,6 +23,14 @@ The Docker build workflow separately verifies real PDF output from both fixed se
 All workflows that run VS Code integration tests set `LATEXWORKSHOP_ALLOW_VSCODE_TEST_DOWNLOAD=1` and `LATEXWORKSHOP_VSCODE_TEST_VERSION` explicitly. Local test runs should instead prefer `LATEXWORKSHOP_VSCODE_TEST_PATH` when a preinstalled VS Code build is being audited.
 Stable Marketplace publication is prepared only after the required push CI, including Security Guardrails, is green on the current `master` commit and no GitHub release already exists for the `package.json` version. The protected environment approval remains a required manual gate before publishing.
 
+## Download build artifacts
+
+In **Actions**, open the workflow run for the commit you tested and scroll to **Artifacts**.
+
+- The Linux, macOS, and Windows TeX Live runs upload `vsix-linux`, `vsix-macos`, and `vsix-windows`, respectively. Each run's `test-log` archive includes the test logs and `local-first-build.pdf` when the first-build test produces it.
+- The Linux Docker workflow keeps the PDFs and logs from completed onboarding, pdfLaTeX, and LuaLaTeX tests in `docker-builds` for 14 days.
+- The weekly and stable runs archive `daily-vsix` with its receipt and `stable-vsix` with its SBOM before publishing. These remain downloadable if publication fails. Check the release status separately.
+
 ## Dependency Audit
 
 The `npm-audit.yml` workflow intentionally runs both `npm run audit:prod` and `npm run audit:full` on pushes and pull requests. The production gate keeps shipped dependencies clean, while the full gate mirrors Dependabot's dynamic npm audit behavior so dev-only advisories fail fast before they reappear as separate Dependabot update failures.

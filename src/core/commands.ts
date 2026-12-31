@@ -552,6 +552,9 @@ export async function devParseBib() {
 }
 
 export async function checkCitations() {
+    if (!requireTrustedWorkspace('Check citations')) {
+        return
+    }
     const unused = lw.extra.checkCitations()
     if (unused.length === 0){
         return

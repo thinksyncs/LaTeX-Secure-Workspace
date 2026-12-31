@@ -1,12 +1,15 @@
 import * as vscode from 'vscode'
 import * as os from 'os'
 import * as cs from 'cross-spawn'
+import type { ChildProcessByStdio } from 'child_process'
+import type { Readable } from 'stream'
 import * as path from 'path'
 import * as fs from 'fs'
 import { lw } from '../../lw'
 import { confirmWorkspaceCommandExecution, getSecureConfigurationValue, getSecureConfigurationValueSync, requireTrustedWorkspace } from '../../utils/security'
 import { replaceArgumentPlaceholders } from '../../utils/utils'
 import type { LaTeXFormatter } from '../../types'
+import { prepareWindowsDockerWrapper, prepareWindowsTool, resolveWindowsBuildTool, windowsBuildEnvironment } from '../../utils/windows-build'
 
 const logger = lw.log('Format', 'latexindent')
 
@@ -21,10 +24,17 @@ const currentOs = [
 ].find(system => system.name === os.platform())
 
 let formatter: string = ''
+let formatterUsesDocker: boolean | undefined
 let formatterArgs: string[] = []
 let formatting: boolean = false
 
-lw.onConfigChange('formatting.latexindent.path', () => formatter = '')
+function resetFormatter() {
+    formatter = ''
+    formatterUsesDocker = undefined
+}
+
+lw.onConfigChange('formatting.latexindent.path', resetFormatter)
+lw.onConfigChange('docker.enabled', resetFormatter)
 
 async function formatDocument(document: vscode.TextDocument, range?: vscode.Range): Promise<vscode.TextEdit | undefined> {
     if (formatting) {
@@ -43,15 +53,17 @@ async function formatDocument(document: vscode.TextDocument, range?: vscode.Rang
         }
         formatterArgs = await getSecureConfigurationValue(document.uri, 'formatting.latexindent.args', [] as string[])
         logger.log('Start formatting with latexindent.')
-        if (formatter === '') {
+        if (formatter === '' || formatterUsesDocker !== useDocker) {
             formatter = pathMeta
-            const latexindentPresent = await checkPath()
+            const latexindentPresent = await checkPath(useDocker, path.dirname(document.fileName))
             if (!latexindentPresent) {
-                formatter = ''
-                logger.log(`Can not find ${formatter} in PATH: ${process.env.PATH}`)
+                const unavailableFormatter = formatter
+                resetFormatter()
+                logger.log(`Can not find ${unavailableFormatter} in PATH: ${process.env.PATH}`)
                 void logger.showErrorMessage('Can not find latexindent in PATH.')
                 return undefined
             }
+            formatterUsesDocker = useDocker
         }
         const edit = await format(document, range)
         return edit
@@ -61,8 +73,7 @@ async function formatDocument(document: vscode.TextDocument, range?: vscode.Rang
 }
 
 
-function checkPath(): Thenable<boolean> {
-    const useDocker = getSecureConfigurationValueSync(undefined, 'docker.enabled', false)
+function checkPath(useDocker: boolean, documentDirectory: string): Thenable<boolean> {
     if (useDocker) {
         logger.log('Use Docker to invoke the command.')
         if (process.platform === 'win32') {
@@ -72,6 +83,22 @@ function checkPath(): Thenable<boolean> {
             fs.chmodSync(formatter, 0o755)
         }
         return Promise.resolve(true)
+    }
+
+    if (process.platform === 'win32') {
+        const roots = [
+            ...(vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []),
+            documentDirectory
+        ]
+        const env = windowsBuildEnvironment(process.env, roots)
+        try {
+            formatter = resolveWindowsBuildTool(formatter, env, roots)
+            logger.log(`Checking latexindent is ok: ${formatter}`)
+            return Promise.resolve(true)
+        } catch (error) {
+            logger.logError(`Error when checking latexindent: ${formatter}`, error)
+            return Promise.resolve(false)
+        }
     }
 
     if (path.isAbsolute(formatter)) {
@@ -164,15 +191,38 @@ function format(document: vscode.TextDocument, range?: vscode.Range): Thenable<v
         })
 
         logger.logCommand('Formatting LaTeX.', formatter, args)
-        const worker = cs.spawn(formatter, args, {
-            stdio: ['ignore', 'pipe', 'pipe'],
-            cwd: documentDirectory,
-            env: {
-                ...process.env,
-                LATEXWORKSHOP_TMPDIR_CONTAINER: '/latexindent-tmp',
-                LATEXWORKSHOP_TMPDIR_HOST: temporaryDirectory
+        const env = {
+            ...process.env,
+            LATEXWORKSHOP_TMPDIR_CONTAINER: '/latexindent-tmp',
+            LATEXWORKSHOP_TMPDIR_HOST: temporaryDirectory
+        }
+        let worker: ChildProcessByStdio<null, Readable, Readable>
+        try {
+            if (process.platform === 'win32') {
+                const roots = [
+                    ...(vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []),
+                    documentDirectory
+                ]
+                const invocation = useDocker
+                    ? prepareWindowsDockerWrapper(formatter, args, env, roots,
+                        getSecureConfigurationValueSync(document.uri, 'docker.path', 'docker').trim() || 'docker')
+                    : prepareWindowsTool(formatter, args, env, roots)
+                worker = cs.spawn(invocation.command, invocation.args, {
+                    stdio: ['ignore', 'pipe', 'pipe'], cwd: documentDirectory, env: invocation.env,
+                    windowsVerbatimArguments: invocation.windowsVerbatimArguments
+                })
+            } else {
+                worker = cs.spawn(formatter, args, {
+                    stdio: ['ignore', 'pipe', 'pipe'], cwd: documentDirectory, env
+                })
             }
-        })
+        } catch (error) {
+            removeTemporaryFiles()
+            void logger.showErrorMessage('Formatting failed. Open the "LaTeX Workspace Security" output channel for details.')
+            logger.logError('Formatting failed before latexindent started.', error)
+            resolve(undefined)
+            return
+        }
         // handle stdout/stderr
         const stdoutBuffer: Buffer[] = []
         const stderrBuffer: Buffer[] = []

@@ -104,6 +104,25 @@ export function windowsToolInvocation(command: string, args: readonly string[], 
     return { command: shell, args: ['/d', '/v:off', '/s', '/c', `"${line}"`], env, windowsVerbatimArguments: true }
 }
 
+/** Bind a native helper before its process enters a workspace-controlled cwd. */
+export function prepareWindowsTool(command: string, args: readonly string[], base: NodeJS.ProcessEnv, roots: readonly string[]) {
+    const env = windowsBuildEnvironment(base, roots)
+    const resolved = resolveWindowsBuildTool(command, env, roots)
+    return windowsToolInvocation(resolved, args, env, roots)
+}
+
+/** Bind the runtime used by an extension-owned Docker batch wrapper. */
+export function prepareWindowsDockerWrapper(
+    wrapper: string, args: readonly string[], base: NodeJS.ProcessEnv, roots: readonly string[], dockerRuntime: string
+) {
+    if (!fullyQualified(wrapper)) {
+        throw new Error(`Docker wrappers must use a fully qualified extension-owned path: ${wrapper}`)
+    }
+    const env = windowsBuildEnvironment(base, roots)
+    env.LATEXWORKSHOP_DOCKER_PATH = resolveWindowsBuildTool(dockerRuntime, env, roots)
+    return windowsToolInvocation(wrapper, args, env, roots)
+}
+
 /** Keep the fixed recipe's document paths relative to its actual working directory.
  * Windows Perl can mangle a Unicode ancestor in an absolute argument even when
  * the OS has already entered that directory correctly. Tool paths stay absolute.

@@ -1,4 +1,5 @@
 import * as path from 'path'
+import * as fs from 'fs'
 import * as vscode from 'vscode'
 import * as sinon from 'sinon'
 import type { PdfViewerParams } from '../../types/latex-workshop-protocol-types/index'
@@ -303,7 +304,12 @@ describe(testFileSuiteName(__filename), () => {
         const pdfUri = vscode.Uri.file(path.join(workspaceFolder.uri.fsPath, '.lw-security', 'main.pdf'))
         const insideFile = path.join(workspaceFolder.uri.fsPath, '04_core_root', 'secure_parent', 'main.tex')
         const outsideFile = path.join(lw.extensionRoot, 'package.json')
+        const insideTarget = await synctex.components.resolveReverseSyncTeXTarget(insideFile, pdfUri)
 
+        assert.ok(insideTarget)
+        assert.strictEqual(insideTarget.scheme, 'file')
+        assert.pathStrictEqual(insideTarget.fsPath, await fs.promises.realpath(insideFile))
+        assert.strictEqual(await synctex.components.resolveReverseSyncTeXTarget(outsideFile, pdfUri), undefined)
         assert.strictEqual(await synctex.components.isReverseSyncTeXTargetAllowed(insideFile, pdfUri), true)
         assert.strictEqual(await synctex.components.isReverseSyncTeXTargetAllowed(outsideFile, pdfUri), false)
     })

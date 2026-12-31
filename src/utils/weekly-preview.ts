@@ -10,9 +10,9 @@ type ReadMetadata = (url: string, init: { headers: Record<string, string>, signa
     json: () => Promise<unknown>
 }>
 type Asset = { id: number, state: string, name: string, digest?: string, size: number }
-type Status = 'verified' | 'running' | 'failed' | 'denied' | 'unavailable' | 'unverified' | 'rate-limited' | 'changed'
+type Status = 'available' | 'running' | 'failed' | 'denied' | 'unavailable' | 'mismatch' | 'rate-limited' | 'changed'
 export type PreviewStatus = {
-    status: Status, run?: Run, version?: string, assetName?: string, sha256?: string, testedVSCode?: string
+    status: Status, run?: Run, version?: string, assetName?: string
 }
 
 class LookupError extends Error {
@@ -37,11 +37,11 @@ export async function checkWeeklyPreview(request: ReadMetadata = fetch): Promise
             throw new LookupError('denied')
         }
         if (!response.ok) {
-            throw new LookupError(response.status === 404 ? 'unverified' : 'unavailable')
+            throw new LookupError(response.status === 404 ? 'mismatch' : 'unavailable')
         }
         const body: unknown = await response.json()
         if (!body || typeof body !== 'object' || Array.isArray(body)) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         return body as Record<string, unknown>
     }
@@ -55,7 +55,7 @@ export async function checkWeeklyPreview(request: ReadMetadata = fetch): Promise
             candidate.path !== `.github/workflows/${workflow}` ||
             typeof candidate.status !== 'string' || (candidate.conclusion !== null && typeof candidate.conclusion !== 'string') ||
             (candidate.event !== 'workflow_dispatch' && candidate.event !== 'schedule')) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         return { id: candidate.id, attempt: candidate.run_attempt, number: candidate.run_number, sha: candidate.head_sha,
             status: candidate.status, conclusion: candidate.conclusion }
@@ -79,19 +79,19 @@ export async function checkWeeklyPreview(request: ReadMetadata = fetch): Promise
             return { status: terminal ? 'failed' : 'running', run, version }
         }
         if (!version) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         const release = await get(`${api}/releases/tags/daily`)
         const assets = release.assets as Asset[]
         if (release.tag_name !== 'daily' || release.prerelease !== true || release.draft !== false || !Array.isArray(assets)) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         const suffix = `${run.id}-${run.attempt}`
         const vsix = assets.find(asset => asset.state === 'uploaded' && asset.name === `tex-workspace-secure-${version}-${suffix}.vsix`)
         const record = assets.find(asset => asset.state === 'uploaded' && asset.name === `verification-${suffix}.json`)
         if (!vsix || !record || !Number.isSafeInteger(record.id) || record.id < 1 || record.size < 1 ||
             record.size > 8192 || !Number.isSafeInteger(vsix.size) || vsix.size < 1) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         const receipt = await get(`${api}/releases/assets/${record.id}`, 'application/octet-stream')
         if (receipt.runId !== run.id || receipt.attempt !== run.attempt || receipt.commit !== run.sha ||
@@ -100,28 +100,28 @@ export async function checkWeeklyPreview(request: ReadMetadata = fetch): Promise
             typeof receipt.testedVSCode !== 'string' || !/^\d+\.\d+\.\d+$/.test(receipt.testedVSCode) ||
             typeof receipt.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
             vsix.digest !== `sha256:${receipt.sha256}`) {
-            throw new LookupError('unverified')
+            throw new LookupError('mismatch')
         }
         const current = await latestRun()
         if (current.id !== run.id || current.attempt !== run.attempt || current.sha !== run.sha ||
             current.status !== 'completed' || current.conclusion !== 'success') {
             return { status: 'changed', run: current }
         }
-        return { status: 'verified', run, version, assetName: vsix.name, sha256: receipt.sha256, testedVSCode: receipt.testedVSCode }
+        return { status: 'available', run, version, assetName: vsix.name }
     } catch (error) {
         return { status: error instanceof LookupError ? error.status : 'unavailable', run, version }
     }
 }
 
-export function verifiedDownloadUrl(result: PreviewStatus) {
-    if (result.status === 'verified' && result.assetName) {
+export function previewDownloadUrl(result: PreviewStatus) {
+    if (result.status === 'available' && result.assetName) {
         return `https://github.com/${repository}/releases/download/daily/${encodeURIComponent(result.assetName)}`
     }
     return undefined
 }
 
-export function verifiedRunUrl(result: PreviewStatus) {
-    if (result.status === 'verified' && result.run) {
+export function previewRunUrl(result: PreviewStatus) {
+    if (result.status === 'available' && result.run) {
         return `https://github.com/${repository}/actions/runs/${result.run.id}/attempts/${result.run.attempt}`
     }
     return undefined

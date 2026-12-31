@@ -31,4 +31,17 @@ jobs:
           docker pull "$LATEXWORKSHOP_DOCKER_TEST_IMAGE"
 
       - name: Exercise fixed secure build profiles
+        env:
+          LATEXWORKSHOP_DOCKER_TEST_EVIDENCE: ${{ runner.temp }}/docker-evidence
         run: npm run test:docker
+
+      - name: Archive completed Docker test builds
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: docker-builds
+          path: |
+            ${{ runner.temp }}/docker-evidence/*.pdf
+            ${{ runner.temp }}/docker-evidence/*.log
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
+          retention-days: 14

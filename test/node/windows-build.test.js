@@ -18,7 +18,10 @@ const mod = new Module(filename, module)
 mod.filename = filename
 mod.paths = Module._nodeModulePaths(path.dirname(filename))
 mod._compile(compiled, filename)
-const { windowsBuildEnvironment, resolveWindowsBuildTool, windowsToolInvocation, prepareWindowsBuild, windowsRecipeArguments } = mod.exports
+const {
+    windowsBuildEnvironment, resolveWindowsBuildTool, windowsToolInvocation, prepareWindowsBuild,
+    prepareWindowsTool, prepareWindowsDockerWrapper, windowsRecipeArguments
+} = mod.exports
 
 function fixture(t) {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lw-executable-boundary-')))
@@ -47,6 +50,45 @@ test('Windows lookup excludes cwd, relative/empty PATH, project directories and 
     assert.throws(() => resolveWindowsBuildTool(path.join(project, 'latexmk.exe'), env, [project]), /Cannot find/)
     assert.throws(() => resolveWindowsBuildTool('./latexmk', env, [project]), /absolute/)
     assert.throws(() => resolveWindowsBuildTool('latexmk', { PATH: '' }, [project]), /Cannot find/)
+})
+
+test('Windows helper launch pins every supported executable extension outside the project', { skip: process.platform !== 'win32' }, t => {
+    const { project, approved } = fixture(t)
+    for (const extension of ['.exe', '.com', '.cmd', '.bat']) {
+        const name = `lw-helper-${extension.slice(1)}`
+        fs.writeFileSync(path.join(project, name + extension), '')
+        const trusted = path.join(approved, name + extension)
+        fs.writeFileSync(trusted, '')
+
+        const invocation = prepareWindowsTool(name, ['--check'], { PATH: `${project};${approved}` }, [project])
+
+        assert.equal(invocation.env.PATH, approved)
+        if (extension === '.exe' || extension === '.com') {
+            assert.equal(invocation.command, trusted)
+        } else {
+            assert.equal(path.basename(invocation.command).toLowerCase(), 'cmd.exe')
+            const commandLine = invocation.args.at(-1).replaceAll('^', '')
+            assert.ok(commandLine.includes(trusted))
+            assert.ok(!commandLine.includes(path.join(project, name + extension)))
+        }
+    }
+})
+
+test('Windows Docker helper pins its runtime before entering the project', { skip: process.platform !== 'win32' }, t => {
+    const { project, approved } = fixture(t)
+    fs.writeFileSync(path.join(project, 'docker.cmd'), '')
+    const trusted = path.join(approved, 'docker.cmd')
+    fs.writeFileSync(trusted, '')
+    const wrapper = path.resolve(__dirname, '../../scripts/synctex.bat')
+
+    const invocation = prepareWindowsDockerWrapper(wrapper, ['view'], { PATH: `${project};${approved}` }, [project], 'docker')
+
+    assert.equal(invocation.env.PATH, approved)
+    assert.equal(invocation.env.LATEXWORKSHOP_DOCKER_PATH, trusted)
+    assert.equal(path.basename(invocation.command).toLowerCase(), 'cmd.exe')
+    assert.ok(invocation.args.at(-1).includes('synctex.bat'))
+    assert.match(fs.readFileSync(wrapper, 'utf8'), /^@"%LATEXWORKSHOP_DOCKER_PATH%"/)
+    assert.throws(() => prepareWindowsDockerWrapper('synctex.bat', [], { PATH: approved }, [project], 'docker'), /fully qualified/)
 })
 
 test('Windows fixed recipe binds downstream tools and clears missing optional replacements', t => {

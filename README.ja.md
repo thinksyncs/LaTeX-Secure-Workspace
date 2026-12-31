@@ -53,7 +53,7 @@ VS Code で論文や技術文書を書き、好きなタイミングで PDF を�
 ## 更新と問い合わせ
 
 - **安定版** は [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ToppyMicroServices.tex-workspace-secure) からインストール・更新できます。組織での導入確認には、[GitHub の安定版リリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/latest)から VSIX、SPDX SBOM、ビルドのアテステーションを確認できます。
-- **週次プレビュー** は [GitHub のプレリリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/tag/daily)にあります。**GitHub の週次プレビューを確認** コマンドを含む版では、最新の週次実行と検証済み VSIX の対応、検証環境、SHA-256 を取得前に確認できます。
+- **週次プレビュー** は [GitHub のプレリリース](https://github.com/thinksyncs/LaTeX-Secure-Workspace/releases/tag/daily)にあります。ローリング `daily` リリースは変更可能で、独立した検証は行われていません。**GitHub の週次プレビューを確認** コマンドを含む版では、リリース情報と最新の成功した週次実行の対応を確認し、ダウンロードを未検証と明示して、インストール前に確認できるワークフロー実行へのリンクを表示します。
 - **ビルドの相談** は[セットアップガイド（英語）](./resources/local-setup.md)を確認し、[このフォークの Issue](https://github.com/thinksyncs/LaTeX-Secure-Workspace/issues)で検索・報告できます。OS、VS Code と拡張機能のバージョン、実行環境、サンプルの言語と、個人のパスを伏せた最初のエラーを添えてください。脆弱性の疑いは[セキュリティポリシー](./SECURITY.md)にある非公開窓口へご連絡ください。
 
 [LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop) を基に ToppyMicroServices が独立して保守するフォークです。[MIT ライセンス](./LICENSE.txt)、[上流と第三者への帰属表示](./NOTICE)、[開発への参加](./CONTRIBUTING.md)、[テスト](./test/README.md)、[リリース手順](./RELEASING.md)を参照できます。

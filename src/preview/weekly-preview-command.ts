@@ -1,5 +1,5 @@
 import * as vscode from 'vscode'
-import { checkWeeklyPreview, marketplaceUrl, verifiedDownloadUrl, verifiedRunUrl } from '../utils/weekly-preview'
+import { checkWeeklyPreview, marketplaceUrl, previewDownloadUrl, previewRunUrl } from '../utils/weekly-preview'
 
 export async function showWeeklyPreview(context: vscode.ExtensionContext) {
     const ja = vscode.env.language.toLowerCase().startsWith('ja')
@@ -11,13 +11,13 @@ export async function showWeeklyPreview(context: vscode.ExtensionContext) {
         title: text('Checking the latest weekly preview on GitHub…', 'GitHub で最新の週次プレビューを確認しています…')
     }, () => checkWeeklyPreview())
     const descriptions = {
-        verified: text('Verified weekly preview', '検証済みの週次プレビュー'),
+        available: text('Unverified weekly preview available', '未検証の週次プレビューを利用できます'),
         failed: text('The latest run did not succeed.', '最新の実行は成功しませんでした。'),
         running: text('The latest run is still pending.', '最新の実行は完了していません。'),
-        denied: text('GitHub denied access to the verification data.', '検証情報の閲覧権限がありません。'),
+        denied: text('GitHub denied access to the preview metadata.', 'プレビュー情報の閲覧権限がありません。'),
         'rate-limited': text('GitHub’s request limit was reached. Try again later.', 'GitHub の取得制限に達しました。時間をおいて再確認してください。'),
-        unavailable: text('GitHub verification data is unavailable.', 'GitHub の検証情報を取得できません。'),
-        unverified: text('A verified package for the latest attempt could not be confirmed.', '最新の実行に対応する検証済みパッケージを確認できません。'),
+        unavailable: text('GitHub preview metadata is unavailable.', 'GitHub のプレビュー情報を取得できません。'),
+        mismatch: text('The rolling preview does not match the latest successful attempt.', 'ローリングプレビューが最新の成功した実行と一致しません。'),
         changed: text('A different attempt became current. Check again.', '確認中に最新の実行が変わりました。もう一度確認してください。')
     }
     const lines = [text(`Installed: ${pkg.version} (${channel})`, `インストール済み: ${pkg.version}（${channel}）`),
@@ -30,15 +30,15 @@ export async function showWeeklyPreview(context: vscode.ExtensionContext) {
     if (result.version) {
         lines.push(text(`Preview version: ${result.version}`, `プレビューの版: ${result.version}`))
     }
-    if (result.sha256) {
-        lines.push(text(`Universal VSIX; tested on Ubuntu with VS Code ${result.testedVSCode}.`,
-            `汎用 VSIX。週次実行での検証環境は Ubuntu、VS Code ${result.testedVSCode} です。`), `SHA-256: ${result.sha256}`)
+    if (result.status === 'available') {
+        lines.push(text('Security notice: this rolling GitHub release is mutable and is not independently verified. Review the workflow run before installing.',
+            'セキュリティ上の注意: この GitHub のローリングリリースは変更可能で、独立した検証は行われていません。インストール前にワークフロー実行を確認してください。'))
     }
     const stable = text('Open stable Marketplace listing', 'Marketplace の安定版を開く')
-    const preview = text('Open verified run', '検証済みの実行を開く')
-    const download = text('Download verified VSIX', '検証済み VSIX をダウンロード')
-    const url = verifiedRunUrl(result)
-    const downloadUrl = verifiedDownloadUrl(result)
+    const preview = text('Open workflow run', 'ワークフロー実行を開く')
+    const download = text('Download unverified VSIX', '未検証の VSIX をダウンロード')
+    const url = previewRunUrl(result)
+    const downloadUrl = previewDownloadUrl(result)
     const choice = await vscode.window.showInformationMessage(descriptions[result.status],
         { modal: true, detail: lines.join('\n') }, ...(url && downloadUrl ? [download, preview, stable] : [stable]))
     const target = choice === stable ? marketplaceUrl : choice === preview ? url : choice === download ? downloadUrl : undefined

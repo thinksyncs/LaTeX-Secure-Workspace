@@ -5,6 +5,7 @@ const test = require('node:test')
 const ts = require('typescript')
 
 const source = fs.readFileSync(path.resolve(__dirname, '../../src/utils/weekly-preview.ts'), 'utf8')
+const commandSource = fs.readFileSync(path.resolve(__dirname, '../../src/preview/weekly-preview-command.ts'), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2021 } })
 const checker = import('data:text/javascript;base64,' + Buffer.from(compiled.outputText).toString('base64'))
 
@@ -47,18 +48,26 @@ function fixture(options = {}) {
     }
 }
 
-test('offers the exact attempt and download only after comparing the package receipt and GitHub digest', async () => {
-    const { checkWeeklyPreview, verifiedRunUrl, verifiedDownloadUrl } = await checker
+test('offers the exact attempt and unverified download only after comparing the package metadata', async () => {
+    const { checkWeeklyPreview, previewRunUrl, previewDownloadUrl } = await checker
     const result = await checkWeeklyPreview(fixture().request)
-    assert.equal(result.status, 'verified')
-    assert.equal(result.sha256, sha256)
+    assert.equal(result.status, 'available')
     assert.equal(result.version, '11.6.42')
-    assert.match(verifiedRunUrl(result), /\/runs\/11\/attempts\/2$/)
-    assert.ok(verifiedDownloadUrl(result).endsWith('/daily/' + receipt.asset))
+    assert.match(previewRunUrl(result), /\/runs\/11\/attempts\/2$/)
+    assert.ok(previewDownloadUrl(result).endsWith('/daily/' + receipt.asset))
+})
+
+test('labels the mutable release download as unverified', () => {
+    assert.match(commandSource, /Unverified weekly preview available/)
+    assert.match(commandSource, /rolling GitHub release is mutable and is not independently verified/)
+    assert.match(commandSource, /Download unverified VSIX/)
+    assert.match(commandSource, /未検証の VSIX/)
+    assert.doesNotMatch(commandSource, /Verified weekly preview|Download verified VSIX|Open verified run|検証済み/)
+    assert.doesNotMatch(source, /status:\s*'verified'|verified(?:Download|Run)Url/)
 })
 
 test('never recommends a stale successful asset after a failed, pending or inaccessible latest attempt', async () => {
-    const { checkWeeklyPreview, verifiedDownloadUrl } = await checker
+    const { checkWeeklyPreview, previewDownloadUrl } = await checker
     for (const [options, expected] of [
         [{ run: { ...run, conclusion: 'failure' } }, 'failed'],
         [{ run: { ...run, status: 'in_progress', conclusion: null } }, 'running'],
@@ -70,25 +79,25 @@ test('never recommends a stale successful asset after a failed, pending or inacc
         const f = fixture(options)
         const result = await checkWeeklyPreview(f.request)
         assert.equal(result.status, expected)
-        assert.equal(verifiedDownloadUrl(result), undefined)
+        assert.equal(previewDownloadUrl(result), undefined)
         assert.ok(!f.calls.some(u => u.includes('/releases/')))
     }
 })
 
 test('withholds a download on missing metadata, mismatched identity/digest, or a new attempt during lookup', async () => {
-    const { checkWeeklyPreview, verifiedDownloadUrl } = await checker
+    const { checkWeeklyPreview, previewDownloadUrl } = await checker
     for (const [options, status] of [
-        [{ release: { ...release, assets: assets.slice(0, 1) } }, 'unverified'],
-        [{ receipt: { ...receipt, attempt: 1 } }, 'unverified'],
-        [{ receipt: { ...receipt, commit: 'c'.repeat(40) } }, 'unverified'],
-        [{ receipt: { ...receipt, sha256: '0'.repeat(64) } }, 'unverified'],
-        [{ receipt: { ...receipt, asset: 'older.vsix' } }, 'unverified'],
-        [{ receipt: { ...receipt, testedOS: 'Windows' } }, 'unverified'],
+        [{ release: { ...release, assets: assets.slice(0, 1) } }, 'mismatch'],
+        [{ receipt: { ...receipt, attempt: 1 } }, 'mismatch'],
+        [{ receipt: { ...receipt, commit: 'c'.repeat(40) } }, 'mismatch'],
+        [{ receipt: { ...receipt, sha256: '0'.repeat(64) } }, 'mismatch'],
+        [{ receipt: { ...receipt, asset: 'older.vsix' } }, 'mismatch'],
+        [{ receipt: { ...receipt, testedOS: 'Windows' } }, 'mismatch'],
         [{ releaseError: new Response(null, { status: 403 }) }, 'denied'],
         [{ secondRun: { ...run, run_attempt: 3, status: 'queued', conclusion: null } }, 'changed']
     ]) {
         const result = await checkWeeklyPreview(fixture(options).request)
         assert.equal(result.status, status)
-        assert.equal(verifiedDownloadUrl(result), undefined)
+        assert.equal(previewDownloadUrl(result), undefined)
     }
 })

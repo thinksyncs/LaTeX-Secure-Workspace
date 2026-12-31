@@ -56,6 +56,15 @@ jobs:
         python3 dev/verifyWeeklyVsix.py "$vsix_path" "${{ steps.version.outputs.daily_version }}" "$receipt"
         echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
         echo "vsix_path=$vsix_path" >> "$GITHUB_OUTPUT"
+    - name: Archive preview VSIX artifact
+      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+      with:
+        name: daily-vsix
+        if-no-files-found: error
+        path: |
+          ${{ steps.package.outputs.vsix_path }}
+          ${{ steps.package.outputs.receipt }}
+        retention-days: 14
     - name: Build preview release notes
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,11 +87,3 @@ jobs:
           --title "Weekly Preview ${{ steps.version.outputs.daily_version }}" \
           --prerelease \
           --notes-file "$RUNNER_TEMP/daily-release-notes.md"
-    - name: Archive preview VSIX artifact
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
-      with:
-        name: daily-vsix
-        path: |
-          ${{ steps.package.outputs.vsix_path }}
-          ${{ steps.package.outputs.receipt }}
-        retention-days: 14

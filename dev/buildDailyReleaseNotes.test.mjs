@@ -37,6 +37,37 @@ test('publishes complete counts across pages without rendering alert records', a
     assert.ok(!notes.includes(marker))
 })
 
+test('renders pull request titles as inert Markdown text', async () => {
+    const titles = [
+        { title: '[Download](https://attacker.invalid/payload.vsix)',
+            rendered: String.raw`\[Download\]\(https\:\/\/attacker\.invalid\/payload\.vsix\)` },
+        { title: '![Status](https://attacker.invalid/image.svg)',
+            rendered: String.raw`\!\[Status\]\(https\:\/\/attacker\.invalid\/image\.svg\)` },
+        { title: '<https://attacker.invalid/download>',
+            rendered: String.raw`\<https\:\/\/attacker\.invalid\/download\>` },
+        { title: '<img src="https://attacker.invalid/image.svg">',
+            rendered: String.raw`\<img src\=\"https\:\/\/attacker\.invalid\/image\.svg\"\>` },
+        { title: String.raw`Use \server and **bold**`, rendered: String.raw`Use \\server and \*\*bold\*\*` },
+        { title: 'First line\nSecond line\r\nThird\tcolumn', rendered: 'First line Second line Third column' },
+        { title: 'Improve naïve parsing — safely', rendered: 'Improve naïve parsing — safely' }
+    ]
+    const notes = await buildReleaseNotes(env, async input => {
+        const url = new URL(input)
+        if (url.pathname.endsWith('/pulls')) {
+            return json(titles.map(({ title }, index) => ({
+                number: index + 1,
+                html_url: `https://github.com/owner/example/pull/${index + 1}`,
+                title,
+                user: { login: 'author' }
+            })))
+        }
+        return json([])
+    })
+    const pullLines = notes.split('\n').filter(line => line.startsWith('- [#'))
+    assert.deepEqual(pullLines, titles.map(({ rendered }, index) =>
+        `- [#${index + 1}](https://github.com/owner/example/pull/${index + 1}) ${rendered} (@author)`))
+})
+
 test('discards partial counts and hides diagnostics when a page fails', async () => {
     const marker = 'private-api-error'
     const notes = await buildReleaseNotes(env, async input => {

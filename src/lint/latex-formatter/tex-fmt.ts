@@ -4,6 +4,7 @@ import { lw } from '../../lw'
 import { LaTeXFormatter } from '../../types'
 import { confirmWorkspaceCommandExecution, getSecureConfigurationValue, requireTrustedWorkspace } from '../../utils/security'
 import { replaceArgumentPlaceholders } from '../../utils/utils'
+import { prepareWindowsTool } from '../../utils/windows-build'
 
 
 const logger = lw.log('Format', 'tex-fmt')
@@ -25,26 +26,46 @@ async function formatDocument(document: vscode.TextDocument, range?: vscode.Rang
         .map(arg => replaceArgumentPlaceholders(rootFile, lw.file.tmpDirPath)(arg))
     args.push('--stdin')
     logger.logCommand('Formatting LaTeX.', program, args)
-    const process = lw.external.spawn(program, args, { cwd: path.dirname(document.uri.fsPath) })
+    const documentDirectory = path.dirname(document.uri.fsPath)
+    let formatterProcess: ReturnType<typeof lw.external.spawn>
+    try {
+        if (process.platform === 'win32') {
+            const roots = [
+                ...(vscode.workspace.workspaceFolders?.filter(folder => folder.uri.scheme === 'file').map(folder => folder.uri.fsPath) ?? []),
+                documentDirectory
+            ]
+            const invocation = prepareWindowsTool(program, args, process.env, roots)
+            formatterProcess = lw.external.spawn(invocation.command, invocation.args, {
+                cwd: documentDirectory, env: invocation.env,
+                windowsVerbatimArguments: invocation.windowsVerbatimArguments
+            })
+        } else {
+            formatterProcess = lw.external.spawn(program, args, { cwd: documentDirectory })
+        }
+    } catch (err) {
+        logger.logError(`Failed to run ${program}`, err)
+        logger.showErrorMessage(`Failed to run ${program}. See extension log for more information.`)
+        return
+    }
 
     let stdout: Buffer = Buffer.alloc(0)
-    process.stdout?.on('data', (msg: Buffer | string) => {
+    formatterProcess.stdout?.on('data', (msg: Buffer | string) => {
         stdout = Buffer.concat([stdout, Buffer.isBuffer(msg) ? msg : Buffer.from(msg)])
     })
 
     let stderr: Buffer = Buffer.alloc(0)
-    process.stderr?.on('data', (msg: Buffer | string) => {
+    formatterProcess.stderr?.on('data', (msg: Buffer | string) => {
         stderr = Buffer.concat([stderr, Buffer.isBuffer(msg) ? msg : Buffer.from(msg)])
     })
 
     const promise = new Promise<vscode.TextEdit | undefined>(resolve => {
-        process.on('error', err => {
+        formatterProcess.on('error', err => {
             logger.logError(`Failed to run ${program}`, err)
             logger.showErrorMessage(`Failed to run ${program}. See extension log for more information.`)
             resolve(undefined)
         })
 
-        process.on('exit', code => {
+        formatterProcess.on('exit', code => {
             if (code !== 0) {
                 logger.log(`${program} returned ${code} .`)
                 if (stderr.length > 0) {
@@ -70,8 +91,8 @@ async function formatDocument(document: vscode.TextDocument, range?: vscode.Rang
     // 2024-12-4, for tex-fmt 0.4.7, when using `--stdin`, it requires a newline at the end of the input; Therefore, we need to add a newline at the end of the input if it doesn't exist, and remove it from the output if it exists.
     const text = document.getText(range)
     const endsWithNewline = text.endsWith('\n')
-    process.stdin?.write(endsWithNewline ? text : text + '\n')
-    process.stdin?.end()
+    formatterProcess.stdin?.write(endsWithNewline ? text : text + '\n')
+    formatterProcess.stdin?.end()
     const edits = await promise
     if (edits) {
         edits.newText = endsWithNewline ? edits.newText : edits.newText.replace(/\n$/, '')

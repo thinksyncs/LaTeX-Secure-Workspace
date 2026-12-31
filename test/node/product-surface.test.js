@@ -168,6 +168,27 @@ test('local setup is discoverable and its guide is included in the package input
     }
 })
 
+test('citation checking requires trust and hardened Windows tool resolution', () => {
+    const command = manifest.contributes.commands.find(item => item.command === 'latex-workshop.checkcitations')
+    assert.ok(command)
+    assert.equal(command.enablement, '!virtualWorkspace && isWorkspaceTrusted')
+
+    const commands = read('src/core/commands.ts')
+    assert.match(commands, /export async function checkCitations\(\) \{\s+if \(!requireTrustedWorkspace\('Check citations'\)\) \{\s+return\s+\}\s+const unused = lw\.extra\.checkCitations\(\)/)
+
+    const activityBar = read('src/extras/activity-bar.ts')
+    assert.match(activityBar, /onDidGrantWorkspaceTrust\(update\)/)
+    assert.match(activityBar, /vscode\.workspace\.isTrusted \? \[\s+new LaTeXCommand\(await lw\.language\.getLocaleString\('command\.checkcitations'\)/)
+
+    const checkcites = read('src/extras/checkcites.ts')
+    assert.match(checkcites, /runBuildTool\('checkcites', \['-u', auxFile\], \{\s+cwd: lw\.root\.dir\.path/)
+    assert.doesNotMatch(checkcites, /lw\.external\.sync\('checkcites'/)
+
+    const toolRunner = read('src/compile/tool-runner.ts')
+    assert.match(toolRunner, /const roots = windowsToolRoots\(options\.cwd\)/)
+    assert.match(toolRunner, /if \(typeof cwd === 'string'\) \{\s+roots\.push\(cwd\)/)
+})
+
 test('English and Japanese READMEs expose matching first-PDF commands and links', () => {
     for (const [file, other] of [['README.md', 'README.ja.md'], ['README.ja.md', 'README.md']]) {
         const labels = JSON.parse(read(file === 'README.ja.md' ? 'package.nls.ja.json' : 'package.nls.json'))
