@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const vm = require('node:vm')
 const test = require('node:test')
@@ -93,4 +94,29 @@ test('production and development lockfile entries no longer include braces or mi
     const lock = require('../../package-lock.json')
     const forbidden = Object.keys(lock.packages).filter(name => /(?:^|\/)node_modules\/(?:braces|micromatch)$/.test(name))
     assert.deepEqual(forbidden, [])
+})
+
+
+test('bibliography file glob preserves suffix, directory priority and Unicode filenames', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'latex-bib-'))
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+    const dirs = ['first', 'second'].map(name => path.join(root, name))
+    for (const dir of dirs) fs.mkdirSync(dir)
+    const names = ['章1.bib', '章2.bib', '章3.tex']
+    for (const name of names) fs.writeFileSync(path.join(dirs[0], name), '')
+    fs.writeFileSync(path.join(dirs[1], '章4.bib'), '')
+    const source = fs.readFileSync(path.resolve(__dirname, '../../src/utils/utils.ts'), 'utf8')
+    const ast = ts.createSourceFile('utils.ts', source, ts.ScriptTarget.Latest, true)
+    const node = ast.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'resolveFileGlob')
+    assert.ok(node)
+    const code = ts.transpileModule(node.getText(ast), {
+        compilerOptions: { target: ts.ScriptTarget.ES2021, module: ts.ModuleKind.CommonJS }
+    }).outputText
+    const exports = {}
+    vm.runInNewContext(code, { exports, path, glob: require('glob/raw').glob })
+    const resolve = exports.resolveFileGlob
+    const namesFor = paths => Array.from(paths, file => path.basename(file)).sort()
+    assert.deepEqual(namesFor(resolve([...dirs], '章*', '.bib')), ['章1.bib', '章2.bib'])
+    assert.deepEqual(namesFor(resolve([dirs[1]], '*.bib', '.bib')), ['章4.bib'])
+    assert.deepEqual(namesFor(resolve([...dirs], '*.aux')), [])
 })

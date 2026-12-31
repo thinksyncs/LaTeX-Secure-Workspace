@@ -16,8 +16,9 @@ const sharedOptions = {
 await esbuild.build({
   ...sharedOptions,
   entryPoints: [path.join('src', 'main.ts')],
-  // The glob default entry embeds its own minimatch. Resolve the audited lockfile copy.
-  alias: { glob: 'glob/raw' },
+  // Default glob and minimatch entries embed dependencies. Bundle the audited
+  // lockfile copies of the matcher and its dependencies instead.
+  alias: { glob: 'glob/raw', minimatch: 'minimatch/raw' },
   external: ['vscode'],
   outfile: path.join('out', 'extension.js'),
 })
