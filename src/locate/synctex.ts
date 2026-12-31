@@ -22,6 +22,7 @@ export const synctex = {
         synctexToPDFCombined,
         computeToTeX,
         openTeX,
+        resolveReverseSyncTeXTarget,
         isReverseSyncTeXTargetAllowed,
         getCurrentEditorCoordinates,
         shouldUseNativeSyncTeX,
@@ -548,17 +549,21 @@ async function toPDFFromRef(args: {line: number, filePath: string}): Promise<voi
  */
 async function toTeX(data: Extract<ClientRequest, {type: 'reverse_synctex'}>, pdfUri: vscode.Uri) {
     const record = await computeToTeX(data, pdfUri)
-    if (record && await isReverseSyncTeXTargetAllowed(record.input, pdfUri)) {
-        await openTeX(record.input, record.line, record.column, data.textBeforeSelection, data.textAfterSelection)
-    } else if (record) {
+    if (!record) {
+        return
+    }
+    const target = await resolveReverseSyncTeXTarget(record.input, pdfUri)
+    if (target) {
+        await openTeX(target, record.line, record.column, data.textBeforeSelection, data.textAfterSelection)
+    } else {
         logger.log(`Backward SyncTeX blocked outside the PDF workspace: ${record.input}`)
     }
 }
 
-async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri): Promise<boolean> {
+async function resolveReverseSyncTeXTarget(input: string, pdfUri: vscode.Uri): Promise<vscode.Uri | undefined> {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(pdfUri)
     if (!workspaceFolder || workspaceFolder.uri.scheme !== 'file') {
-        return false
+        return undefined
     }
     try {
         const [workspacePath, inputPath] = await Promise.all([
@@ -566,10 +571,17 @@ async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri):
             fs.promises.realpath(path.resolve(input))
         ])
         const relative = path.relative(workspacePath, inputPath)
-        return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))
+        if (relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))) {
+            return vscode.Uri.file(inputPath)
+        }
     } catch {
-        return false
+        return undefined
     }
+    return undefined
+}
+
+async function isReverseSyncTeXTargetAllowed(input: string, pdfUri: vscode.Uri): Promise<boolean> {
+    return await resolveReverseSyncTeXTarget(input, pdfUri) !== undefined
 }
 
 /**
@@ -625,15 +637,14 @@ async function computeToTeX(data: Extract<ClientRequest, {type: 'reverse_synctex
 
 /**
  * Highlights the specified position in the TeX source file.
- * @param input - TeX source file path.
+ * @param uri - Authorized canonical TeX source file URI.
  * @param line
  * @param column
  * @param textBeforeSelection
  * @param textAfterSelection
  */
-async function openTeX(input: string, line: number, column: number, textBeforeSelection: string, textAfterSelection: string) {
-    const filePath = path.resolve(input)
-    const uri = lw.file.toUri(input)
+async function openTeX(uri: vscode.Uri, line: number, column: number, textBeforeSelection: string, textAfterSelection: string) {
+    const filePath = uri.fsPath
     try {
         await vscode.workspace.fs.stat(uri)
     } catch (_e) {

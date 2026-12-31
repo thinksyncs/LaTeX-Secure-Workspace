@@ -3,6 +3,13 @@ import { pathToFileURL } from 'node:url'
 
 const severities = ['critical', 'high', 'medium', 'low', 'error', 'warning', 'note', 'unknown']
 
+function escapeMarkdownText(value) {
+    return String(value)
+        .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')
+        // CommonMark allows a backslash escape before any ASCII punctuation.
+        .replace(/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/gu, '\\$&')
+}
+
 async function alertSummary(getPage, path, getSeverity) {
     const counts = new Map()
     const visited = new Set()
@@ -70,7 +77,7 @@ export async function buildReleaseNotes(env, request = fetch) {
             alert => alert?.security_advisory?.severity)
     ])
     const pullList = pulls?.items.map(pull =>
-        `- [#${pull.number}](${pull.html_url}) ${pull.title} (@${pull.user?.login ?? 'unknown'})`).join('\n')
+        `- [#${pull.number}](${pull.html_url}) ${escapeMarkdownText(pull.title)} (@${pull.user?.login ?? 'unknown'})`).join('\n')
     return [
         '# Weekly Preview',
         '',
